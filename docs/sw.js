@@ -1,6 +1,6 @@
 // Change the version for every deployment that changes cached files.
 const prefix = 'nyetscroll-shell-';
-const current = prefix + '5';
+const current = prefix + '6';
 const files = ['./','index.html','settings.html','app.js','engine.js','learning.js','questions.json','style.css',
   'app.webmanifest','bear.svg','landscape.svg','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install', event => {

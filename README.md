@@ -50,7 +50,7 @@ In Shortcuts, tap **+** and rename the new shortcut **NyetScroll Unlock**. Use t
 3. **Save File** → save the renamed output. Expand options, turn off Ask Where to Save, choose On My iPhone → NyetScroll, and enable Overwrite If File Exists. Leave any optional subpath empty.
 4. **Show Result** → select the original Text variable. Alternatively, show a notification with the Text variable to avoid an extra confirmation tap. Save the shortcut.
 
-Run **Start challenge** from the bear icon. When you reach the goal, tap **Open Unlock** and accept the iOS prompts. Open Files and check for one `until.txt` containing just an ISO timestamp like `2026-04-03T18:05:00Z`. The Z denotes UTC. This initializes the file. Do not run the saver by itself with empty input.
+Run **Start challenge** from the bear icon. Your final correct answer tries to open Unlock automatically. Accept any iOS prompts. If Shortcuts does not open, tap **Open Unlock**. Open Files and check for one `until.txt` containing just an ISO timestamp like `2026-04-03T18:05:00Z`. The Z denotes UTC. This initializes the file. Do not run the saver by itself with empty input.
 
 ### B. Check the pass
 
@@ -82,7 +82,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 
 - [ ] With an expired file, opening Instagram redirects. Record whether Open App, Go to Home Screen or Open URLs was used.
 - [ ] A wrong answer leaves progress at zero. A correct answer reaches the one-answer test goal.
-- [ ] The user-tapped link opens Shortcuts from the Home Screen app. Files shows one updated timestamp. Gate parses the matching local time.
+- [ ] The last correct answer opens Shortcuts once from the Home Screen app. If iOS blocks it, try the Open Unlock button. Files shows one updated timestamp. Gate parses the matching local time.
 - [ ] Reopen Instagram manually twice before expiry. Both launches should stay in Instagram. After the displayed time, leave Instagram and reopen it. The redirect should return.
 - [ ] Repeat in Airplane Mode once cached and authorized. Report differences, iOS version and any error text.
 - [ ] Restore 3 correct answers and 5 minutes. A wrong answer never erases earlier correct answers.
@@ -100,7 +100,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 
 ## How the handoff works
 
-[Apple documents text input via a Shortcuts URL](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios). On the last correct answer the app computes a UTC expiry rounded down to seconds. A deliberate tap invokes `shortcuts://run-shortcut?name=NyetScroll%20Unlock&input=text&text=<encoded-ISO-time>`. The link carries no quiz history. A retry sends the same time and expires at the boundary. Device prompts and app switching consume part of the window. A new completed challenge replaces the previous pass when sent. Time does not stack.
+[Apple documents text input via a Shortcuts URL](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios). On the last correct answer the app computes a UTC expiry rounded down to seconds. In the same tap handler the app invokes `shortcuts://run-shortcut?name=NyetScroll%20Unlock&input=text&text=<encoded-ISO-time>`. The link carries no quiz history. A retry sends the same time and expires at the boundary. Device prompts and app switching consume part of the window. A new completed challenge replaces the previous pass when sent. Time does not stack.
 
 Shortcuts is the authority for access. The app records earned minutes, not saved passes or observed screen time. It cannot confirm file writes, close another app, use Screen Time, or interrupt an already-open session. This is a self-imposed redirect and can be bypassed. The file and URL are editable. Device clock changes affect expiry.
 

@@ -17,9 +17,20 @@ def local_server():
 questions = json.loads((Path(__file__).parents[1]/'docs/questions.json').read_text())
 answers = {q['ru']:q['options'][0] for q in questions}
 
+def intercept_shortcuts(page):
+    # Capture navigation after application handlers, just before the OS handoff.
+    page.add_init_script("""window.unlocks=[];
+        document.addEventListener('click', event=>{
+          const link=event.target.closest('a[href^="shortcuts://"]');
+          if (!link || event.defaultPrevented) return;
+          event.preventDefault();
+          window.unlocks.push({url:link.href, active:navigator.userActivation?.isActive ?? true});
+        });""")
+
 def check(browser):
     context = browser.new_context(viewport={'width':390,'height':844}, has_touch=True, is_mobile=True)
     page = context.new_page()
+    intercept_shortcuts(page)
     page.set_default_timeout(8000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -64,11 +75,17 @@ def check(browser):
     tap('#brand')
     tap('[data-action=challenge]')
     play(False)
+    assert page.evaluate('unlocks.length')==0
     assert state()['correct']==0 and not state()['expiry']
     for i in range(3):
         assert page.locator('a[href^="shortcuts:"]').count()==0
         play(True)
+        assert page.evaluate('unlocks.length')==int(i==2)
     href=page.locator('a.primary').get_attribute('href')
+    assert page.evaluate('unlocks')==[dict(url=href,active=True)]
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert page.evaluate('unlocks.length')==1
+    assert page.locator('.feedback').is_visible()
     query=parse_qs(urlsplit(href).query)
     assert query['name']==['NyetScroll Unlock'] and query['input']==['text']
     assert page.evaluate('iso => Math.abs(Date.parse(iso)-Date.now()-300000)<10000',query['text'][0])
@@ -76,6 +93,9 @@ def check(browser):
     tap('#brand')
     tap('[data-action=retry]')
     assert href==page.locator('a.primary').get_attribute('href')
+    assert page.evaluate('unlocks.length')==1
+    tap('a.primary')
+    assert page.evaluate('unlocks')==[dict(url=href,active=True)]*2
     tap('#settings')
     for field in ['goal','minutes']:
         page.locator('[name='+field+']').fill('1')
@@ -89,6 +109,7 @@ def check(browser):
     # Gate can have isolated browser storage on iOS. Test a new browser profile.
     second=browser.new_context(viewport={'width':320,'height':568},has_touch=True,is_mobile=True)
     gate=second.new_page()
+    intercept_shortcuts(gate)
     gate.set_default_timeout(12000)
     gate.goto(preset,wait_until='commit')
     gate.wait_for_selector('form')
@@ -102,7 +123,13 @@ def check(browser):
     gate.locator('.answer').filter(has_text=answers[gate.locator('.prompt h1').inner_text()]).tap()
     unlock=gate.get_by_role('link',name='Open Unlock')
     assert unlock.is_visible()
+    assert gate.evaluate('unlocks')==[dict(url=unlock.get_attribute('href'),active=True)]
+    assert unlock.evaluate('el => getComputedStyle(el).backgroundColor') in ('rgb(195, 70, 47)','rgb(185, 61, 38)')
+    assert unlock.evaluate('el => getComputedStyle(el).color')=='rgb(255, 255, 255)'
     assert unlock.evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
+    if os.getenv('NYET_CAPTURE'):
+        gate.set_viewport_size({'width':390,'height':844})
+        gate.screenshot(path=os.path.join(os.environ['NYET_CAPTURE'],engine+'-unlock.png'),full_page=True)
     stamp=parse_qs(urlsplit(unlock.get_attribute('href')).query)['text'][0]
     assert gate.evaluate('iso=>Math.abs(Date.parse(iso)-Date.now()-60000)<5000',stamp)
     # Old installations enabled a Safari relay. Saving now stays in the app.
@@ -178,6 +205,7 @@ def check(browser):
     play(True)
     page.wait_for_selector('[data-action=practice]')
     assert state()['wins']==1 and state()['correct']==5
+    assert page.evaluate('unlocks.length')==0
     assert not page.locator('a[href^="shortcuts:"]').count()
     tap('#brand')
     tap('[data-action=challenge]')
@@ -187,6 +215,7 @@ def check(browser):
     page.evaluate("Date.now = () => JSON.parse(localStorage.getItem('nyetscroll.v1')).expiry")
     tap('a.primary')
     assert page.locator('h1').inner_text()=='Time expired'
+    assert page.evaluate('unlocks.length')==1
     assert not errors, errors
     context.close()
 

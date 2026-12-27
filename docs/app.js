@@ -199,7 +199,13 @@ function respond(choice,options) {
   save();
   const q=round.queue[0];
   const stats=track(q,round.correct);
-  if (round.expiry) return finish(round.expiry, q, stats);
+  if (round.expiry) {
+    // Stay in the final answer's tap handler so iOS can use its user activation.
+    // Only a newly completed challenge launches Shortcuts, never a re-render.
+    const unlock=finish(round.expiry, q, stats);
+    unlock?.click();
+    return;
+  }
   progress();
   main.querySelectorAll('.answer').forEach((button,i)=>{
     button.disabled=true;
@@ -221,17 +227,18 @@ function finish(expiry, question, stats) {
     <img src="icon-180.png" alt=""><h1>${url?'Time earned!':'Time expired'}</h1>
     ${url?`<p>${question?'<b>'+round.score+' / '+round.goal+' correct · '+round.minutes+' min earned</b><br>':''}Pass ends at <b>${time}</b></p>
     <a class="primary" href="${url}">Open Unlock ${icon('arrow')}</a>
-    <p>Allow NyetScroll Unlock to save the pass, then reopen your app.</p>
+    <p>If Shortcuts didn’t open, tap <b>Open Unlock</b>. Once the pass is saved, reopen your app.</p>
     ${question?`<div class="feedback good"><b>The bear approves.</b>
       <p><span lang="ru">${question.ru}</span> · ${question.options[0]}</p><p>${question.note}</p><small class="record">${attemptLine(stats)}</small></div>`:''}
     <small>Retrying won’t extend your time.</small>`:
     '<p>Another round? The bear is waiting.</p><button class="primary" data-action="challenge">Start challenge</button>'}
     <button class="secondary" data-action="guide">Shortcuts setup</button>
     </section></div>`);
-  const link=main.querySelector('a');
+  const link=main.querySelector('a[href^="shortcuts://"]');
   if (link) link.onclick=e=>{
     if (!handoff(expiry,Date.now())) {e.preventDefault();finish(expiry);}
   };
+  return link;
 }
 function next() {
   if (round.score===round.goal) {
@@ -309,7 +316,9 @@ document.addEventListener('visibilitychange',()=>{
   if (document.hidden) return;
   state=read();
   if (page==='home') home();
-  if (page==='finish') finish(state.expiry);
+  if (page==='finish' && (!handoff(state.expiry,Date.now()) || state.expiry!==round?.expiry)) {
+    finish(state.expiry);
+  }
 });
 window.addEventListener('storage',e=>{
   if (e.key===key) { state=read(); if (page==='home') home(); }

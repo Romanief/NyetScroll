@@ -2,7 +2,8 @@
 *{box-sizing:border-box}
 body{max-width:1000px;padding:calc(env(safe-area-inset-top) + 32px) 28px calc(38px + env(safe-area-inset-bottom));margin:auto}
 button,input,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button,a.primary{cursor:pointer;background:none;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-weight:720;text-decoration:none}
+button{background:none}
+button,a.primary{cursor:pointer;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-weight:720;text-decoration:none}
 button:active,a.primary:active{transform:translateY(2px)}
 button:disabled{cursor:default}
 svg{width:24px;height:24px;flex-shrink:0;vertical-align:middle}
