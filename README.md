@@ -13,7 +13,21 @@ Milestone 1 is a test of the iPhone unlock loop. The app includes 20 original A1
 
 This installs a standalone PWA. It opens without Safari controls and uses iOS web technology. It is not a native binary or App Store download.
 
-Gate opens the default browser. To use the one-minute test there, open [1 answer / 1 minute](https://romanief.github.io/NyetScroll/settings.html#settings=1,1) in that browser and tap **Save settings**. For other values, use **Copy settings link** in Settings. Only the two numbers travel in the link. Safari and the standalone app store progress separately.
+## Change settings from the Home Screen
+
+Install [NyetScroll Settings](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Settings.shortcut) once. In Files → Downloads, open the file, check the actions and tap Add Shortcut. Keep its exact name. No file permissions, automation edits or replacements of Unlock and Gate are needed for this shortcut.
+
+Open the bear icon → gear, set correct answers and minutes, leave **Also save for Gate** checked and tap **Save settings**. The Home Screen app saves locally first. Allow Shortcuts to open the default browser that Gate uses. Verify that the browser shows **Settings saved · Browser** and your numbers. No copying is needed. A cancelled handoff leaves browser settings unchanged. If you only use the Home Screen app, uncheck the option. Saving in a browser changes only that browser.
+
+Only the two numbers travel in the URL fragment. Existing passes and in-progress rounds keep their original values. The settings shortcut accepts 1–20 answers and 1–60 minutes. The dedicated apply link can change these preferences directly, so only open settings links you trust. For manual transfer, expand **Other ways to use these settings**. The [one-minute test preset](https://romanief.github.io/NyetScroll/settings.html#settings=1,1) still lets you review the values before saving.
+
+## My learning
+
+On Home, tap **My learning** beside Today’s progress. Both practice and challenges record an attempt when you answer a question. History survives daily resets and app updates in the same browser or Home Screen installation. Versions before this feature never saved individual answers, so earlier totals can’t be broken down by phrase.
+
+- **Phrases** shows attempts, right answers, misses and the last practice time. Expand an entry to review the explanation or practice just that phrase.
+- **Words** counts answered prompts containing each Russian word form, once per attempt. A correct phrase contributes to the correct count of each word in it. These are contextual encounters, not individual vocabulary tests. Search in Russian or English, with or without stress marks. **Missed before** includes items you have missed at least once.
+- Accuracy uses answered phrases as its denominator. The 20 prompts have 42 distinct word forms. History uses stable item IDs under `nyetscroll.answers.v1` in localStorage. The shortcut transfers no learning history. To see Gate's results, open My learning in the browser where you answer Gate's challenges.
 
 ## Configure Shortcuts
 
@@ -99,6 +113,8 @@ For development in Codex Cloud, Node 22.7+ and Python 3 suffice. Playwright is a
 
 ```sh
 node tests/engine.test.js
+node tests/learning.test.js
+python tests/shortcuts.py
 python -m pip install playwright
 python -m playwright install --with-deps chromium webkit
 python tests/browser.py
@@ -111,10 +127,11 @@ python -m http.server 3000 --directory docs
 
 | Check | Result |
 | --- | --- |
-| Node learning and pass tests | 5 passed. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
+| Node learning and pass tests | 8 passed. Includes shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
 | Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, link payload, persistence and expired link. Live Chromium also used simulated offline mode |
-| Real iPhone | Pending. Home Screen install, URL scheme launch, date parsing, Files permissions, automation and app switching require a device |
+| Shortcut simulation | 3 passed. Includes settings input bounds, the browser URL, pass writes and redirects |
+| Real iPhone | Gate and Unlock reported working. Settings handoff and permission prompts need device verification |
 
 WebKit's simulated offline navigation returned an internal error. The local test therefore removes the HTTP origin entirely. The live WebKit test keeps network access. Neither engine runs iOS Shortcuts.
 

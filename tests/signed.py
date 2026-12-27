@@ -6,7 +6,7 @@ from pathlib import Path
 import lzfse
 
 root = Path(__file__).resolve().parents[1]
-for name in ('NyetScroll Unlock', 'NyetScroll Gate'):
+for name in ('NyetScroll Unlock', 'NyetScroll Gate', 'NyetScroll Settings'):
     signed = (root/'docs'/'shortcuts'/(name + '.shortcut')).read_bytes()
     assert signed.startswith(b'AEA1')
     original = plistlib.loads((root/'shortcuts'/(name + '_unsigned.shortcut')).read_bytes())

@@ -53,6 +53,9 @@ def check(browser):
     for w in [320,375,390,430,680,768,1024,1440,390]:
         page.set_viewport_size({'width':w,'height':844})
         fits()
+    tap('[data-action=learning]')
+    assert 'Your first phrase' in page.locator('main').inner_text()
+    tap('#brand')
     tap('#settings')
     page.wait_for_function("document.querySelector('#offline')?.textContent === 'Ready offline'")
     tap('[data-action=guide]')
@@ -77,6 +80,7 @@ def check(browser):
     for field in ['goal','minutes']:
         page.locator('[name='+field+']').fill('1')
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})")
+    tap('details summary')
     tap('#copy')
     preset=page.evaluate('window.copied')
     assert preset==url+'settings.html#settings=1,1'
@@ -101,6 +105,44 @@ def check(browser):
     assert unlock.evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
     stamp=parse_qs(urlsplit(unlock.get_attribute('href')).query)['text'][0]
     assert gate.evaluate('iso=>Math.abs(Date.parse(iso)-Date.now()-60000)<5000',stamp)
+    # Simulate the installed app in a third isolated profile. Intercept
+    # native navigation at the handoff so Linux doesn't launch Shortcuts.
+    installed=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    installed.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+    app=installed.new_page()
+    def capture_handoff(route):
+        response=route.fetch()
+        script=response.text().replace('location.assign(link);','window.handoffURL=link;')
+        route.fulfill(response=response,body=script)
+    app.route('**/app.js',capture_handoff)
+    app.goto(url)
+    app.locator('#settings').tap()
+    assert app.locator('[name=relay]').is_checked()
+    app.locator('[name=goal]').fill('2')
+    app.locator('[name=minutes]').fill('7')
+    app.locator('form button').tap()
+    sent=urlsplit(app.evaluate('window.handoffURL'))
+    assert sent.scheme=='shortcuts' and sent.netloc=='run-shortcut'
+    params=parse_qs(sent.query)
+    assert params==dict(name=['NyetScroll Settings'],input=['text'],text=['2-7'])
+    assert '2 correct answers for 7 minutes' in app.locator('.hero p').inner_text()
+    app.locator('#settings').tap()
+    app.locator('[name=relay]').uncheck()
+    app.evaluate('window.handoffURL=null')
+    app.locator('form button').tap()
+    assert app.evaluate('window.handoffURL') is None
+    installed.close()
+    # The signed workflow's URL template and bounds are tested in shortcuts.py.
+    gate.goto(url+'settings.html#apply='+params['text'][0],wait_until='commit')
+    gate.wait_for_selector('.saved')
+    assert '#' not in gate.url
+    gate.goto(url)
+    assert '2 correct answers for 7 minutes' in gate.locator('.hero p').inner_text()
+    gate.goto(url+'#apply=0-61')
+    assert '2 correct answers for 7 minutes' in gate.locator('.hero p').inner_text()
+    assert gate.evaluate("JSON.parse(localStorage.getItem('nyetscroll.v1')).correct")==1
+    gate.locator('[data-action=learning]').tap()
+    assert gate.locator('#entries summary').count()==1
     second.close()
     assert page.evaluate('!!navigator.serviceWorker.controller')
     # Physically stop the origin. Playwright's WebKit offline emulation
@@ -114,10 +156,34 @@ def check(browser):
     page.wait_for_selector('.hero')
     assert state()['config']==dict(goal=1,minutes=1)
     assert state()['steps'][0] and state()['correct']==3
+    tap('[data-action=learning]')
+    assert page.locator('#entries summary').count()==4
+    tap('#misses')
+    assert page.locator('#entries summary').count()==1
+    assert '1 missed' in page.locator('.record').inner_text()
+    tap('#entries summary')
+    missed_id=page.locator('[data-review]').get_attribute('data-review')
+    missed_prompt=page.locator('#entries summary b').inner_text()
+    tap('[data-review]')
+    assert page.locator('.prompt h1').inner_text()==missed_prompt
+    play(True)
+    tap('[data-action=learning]')
+    assert '2 attempts · 1 correct · 1 missed' in page.locator('.record').first.inner_text()
+    tap('[data-view=words]')
+    assert page.locator('#entries summary').count()>0
+    term=page.locator('#entries summary b').first.inner_text()
+    page.locator('#find').fill(term.upper().replace('́',''))
+    assert page.locator('#entries summary').count()>0
+    tap('#entries summary >> nth=0')
+    fits()
+    page.reload()
+    page.wait_for_selector('.hero')
+    entry=page.evaluate("id=>JSON.parse(localStorage.getItem('nyetscroll.answers.v1'))[id]",missed_id)
+    assert entry['attempts']==2 and entry['right']==1
     tap('[data-action=practice]')
     play(True)
     page.wait_for_selector('[data-action=practice]')
-    assert state()['wins']==1 and state()['correct']==4
+    assert state()['wins']==1 and state()['correct']==5
     assert not page.locator('a[href^="shortcuts:"]').count()
     tap('#brand')
     tap('[data-action=challenge]')

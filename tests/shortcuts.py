@@ -35,7 +35,10 @@ def run(name, files, at, text=None):
         if not isinstance(x,dict): return x
         if 'Variable' in x: return resolve(x['Variable'])
         if 'Value' in x: return resolve(x['Value'])
-        if 'attachmentsByRange' in x: return resolve(next(iter(x['attachmentsByRange'].values())))
+        if 'attachmentsByRange' in x:
+            value = resolve(next(iter(x['attachmentsByRange'].values())))
+            if x['string']=='\ufffc': return value
+            return x['string'].replace('\ufffc', value)
         if x['Type']=='Variable': return values[x['VariableName']]
         if x['Type']=='CurrentDate': return at
         if x['Type']=='ExtensionInput': return text
@@ -72,7 +75,7 @@ def run(name, files, at, text=None):
             assert p['WFSaveFileOverwrite'] and not p['WFAskWhereToSave']
             files[p['WFFileDestinationPath']]=resolve(p['WFInput'])
         elif kind=='exit': return 'stop'
-        elif kind=='openurl': return p['WFInput']
+        elif kind=='openurl': return resolve(p['WFInput'])
         elif kind in ['showresult','nothing']: continue
         else: raise AssertionError(kind)
         if 'UUID' in p: outputs[p['UUID']]=value
@@ -97,6 +100,13 @@ class WorkflowTests(unittest.TestCase):
             for t in (now,now+dt.timedelta(seconds=2),expiry-dt.timedelta(seconds=1)):
                 self.assertEqual(run('Gate',files,t),'stop')
             self.assertEqual(run('Gate',files,expiry),'https://romanief.github.io/NyetScroll/')
+    def test_settings(self):
+        for pair in ('1-1','3-5','20-60','15-47'):
+            self.assertEqual(run('Settings',{},now,pair),
+                'https://romanief.github.io/NyetScroll/settings.html#apply='+pair)
+        for pair in ('','0-5','21-1','3-61','3-5/extra'):
+            self.assertIsNone(run('Settings',{},now,pair))
+
     def test_invalid(self):
         for stamp in (None,'','broken','2026-03-29T00:59:58Z','2026-03-29T02:01:00Z'):
             files={}

@@ -5,7 +5,13 @@ Download in Safari, then tap each file in Files → Downloads, review the action
 - [Download NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut)
 - [Download NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut)
 
-The signed copies in docs/shortcuts were signed via Cherri Playground and HubSign. All 26 Unlock actions and 27 Gate actions matched the compiled originals after unpacking. iPhone installation, Apple signature acceptance and device permissions still need physical testing. The files ending in _unsigned.shortcut here are for development only.
+- [Download NyetScroll Settings](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Settings.shortcut)
+
+The signed copies in docs/shortcuts were signed via Cherri Playground and HubSign. All 26 Unlock actions, 27 Gate actions and 11 Settings actions matched the compiled originals after unpacking. Gate and Unlock have been used on iPhone. The Settings handoff still needs physical testing. The files ending in _unsigned.shortcut here are for development only.
+
+## Home Screen settings
+
+Install **NyetScroll Settings** once. Leave the existing Gate and Unlock shortcuts installed. In the Home Screen app open the gear, keep **Also save for Gate** enabled and save your preferences. Allow the shortcut to open the default browser. It passes only the two numbers and requires no folder configuration or automation. Check the browser confirmation. See [settings and history](../README.md#change-settings-from-the-home-screen).
 
 ## Connect the shortcuts
 
@@ -25,6 +31,7 @@ Compile with Cherri v3.0.0 from this directory. Use the default random UUIDs for
 ~~~sh
 cherri Unlock.cherri --skip-sign
 cherri Gate.cherri --skip-sign
+cherri Settings.cherri --skip-sign
 python ../tests/shortcuts.py
 ~~~
 

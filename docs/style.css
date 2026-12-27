@@ -123,3 +123,38 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--green)}
 .center img{width:80px;border-radius:22px}
 .center a.primary{margin-top:5px}
 #copied{overflow-wrap:anywhere}
+
+/* Learning history */
+.today button{gap:3px;font-size:15px}
+.today svg{width:17px}
+.study .stats{padding:18px 0}
+.study .stat{flex-direction:column;text-align:center;gap:6px}
+.study .icon{width:36px;height:36px;border-radius:12px}
+.study .icon svg{width:22px;height:22px}
+.study h2{margin-top:0}
+.switch{display:flex;gap:4px;padding:4px;background:#eee7db;border-radius:16px}
+.switch button{flex:1;border-radius:13px;font-size:16px}
+.switch button[aria-pressed=true]{background:var(--paper);box-shadow:0 2px 4px #172b4015}
+#find{width:100%;margin-top:16px;font-size:16px;border:1px solid #b9b3a9;background:var(--paper);padding:12px 14px;border-radius:13px}
+.filter{display:flex;align-items:center;font-size:14px;min-height:48px;gap:4px}
+#entries{padding:0 16px;margin:14px 0;overflow:hidden}
+#entries summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#entries summary::-webkit-details-marker{display:none}
+#entries summary svg{width:19px}
+#entries details[open] summary svg{transform:rotate(90deg)}
+.entry b{font-size:19px}
+.entry small{margin-top:4px;font-size:15px}
+.record{display:block;font-weight:650;font-size:14px;margin-top:8px;color:var(--green)}
+.bad .record{color:inherit}
+.example{padding:12px 0;border-top:1px dashed var(--edge);margin-top:10px}
+.example p{margin:4px 0}
+.example button{margin:0}
+@media(max-width:370px){
+  .today h2{font-size:18px}
+  .today button{font-size:13px}
+  .record{font-size:13px}
+}
+
+.sync{display:flex;align-items:center;gap:8px;min-height:48px;font-weight:700;margin-top:8px}
+.sync input{flex-shrink:0;margin:0}
+form a{color:var(--red);font-weight:680}

@@ -1,3 +1,4 @@
+import {recordAnswer,learningSummary,plain} from './learning.js';
 import {settings, shuffle, start, answer, advance, handoff, localDay} from './engine.js';
 
 const paths = {
@@ -26,7 +27,7 @@ function read() {
   try { data = JSON.parse(localStorage.getItem(key)); } catch { warn(); }
   const today = localDay(new Date());
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
-  return {config:settings(data?.config), day:today, expiry:count(data?.expiry),
+  return {config:settings(data?.config), sendToGate:data?.sendToGate!==false, day:today, expiry:count(data?.expiry),
     steps:Array.isArray(data?.steps) ? data.steps.map(Boolean) : [],
     correct:data?.day === today ? count(data.correct) : 0,
     wins:data?.day === today ? count(data.wins) : 0,
@@ -48,6 +49,93 @@ function tile(action,name,color,title,info) {
   return `<button class="tile" data-action="${action}">${badge(name,color)}<span><b>${title}</b><small>${info}</small></span>${icon('next')}</button>`;
 }
 const back = `<button class="back" data-action="home">${icon('arrow')} Home</button>`;
+// Keep history independent of the daily counters and of writes from old tabs.
+const historyKey='nyetscroll.answers.v1';
+let memoryHistory={};
+function historyData() {
+  try {
+    const data=JSON.parse(localStorage.getItem(historyKey));
+    if (data && typeof data==='object' && !Array.isArray(data)) return data;
+  } catch { warn(); }
+  return memoryHistory;
+}
+function track(question,correct) {
+  const entries=historyData();
+  entries[question.id]=recordAnswer(entries[question.id],correct,Date.now());
+  memoryHistory=entries;
+  try { localStorage.setItem(historyKey,JSON.stringify(entries)); } catch { warn(); }
+  return entries[question.id];
+}
+function attemptLine(entry) {
+  return entry.attempts+' '+(entry.attempts===1?'attempt':'attempts')+' · '+entry.right+' correct · '+(entry.attempts-entry.right)+' missed';
+}
+function learning() {
+  if (!deck) return begin('practice');
+  const summary=learningSummary(deck,historyData());
+  const accuracy=summary.attempts ? Math.round(summary.right*100/summary.attempts)+'%' : '—';
+  render('learning',`<div class="panel study">${back}
+    <h1>My learning</h1>
+    <p>All time · ${contextName}</p>
+    <section class="surface stats">
+      ${stat('book','blue',summary.phrases.length+'/'+deck.length,'Phrases')}
+      ${stat('layers','gold',summary.words.length,'Words seen')}
+      ${stat('check','green',accuracy,'Accuracy')}
+    </section>
+    ${!summary.attempts?`<div class="surface"><h2>Your first phrase awaits.</h2>
+      <p>Answer a question in practice or a challenge to start tracking. Earlier versions only saved daily totals.</p>
+      <button class="primary" data-action="practice">Start practice</button></div>`:`
+    <div class="switch" role="group" aria-label="View history">
+      <button type="button" aria-pressed="true" data-view="phrases">Phrases</button>
+      <button type="button" aria-pressed="false" data-view="words">Words</button>
+    </div>
+    <input id="find" type="search" aria-label="Search Russian or English" placeholder="Search Russian or English">
+    <div class="between"><small id="count" aria-live="polite"></small>
+      <label class="filter"><input type="checkbox" id="misses"> Missed before</label></div>
+    <small id="explain"></small><div class="surface" id="entries"></div>
+    <small>Counts start with the first answer after this update. Your browser and Home Screen app keep their own history.</small>`}
+    </div>`);
+  if (!summary.attempts) return;
+  let view='phrases';
+  const find=main.querySelector('#find');
+  const misses=main.querySelector('#misses');
+  const entries=main.querySelector('#entries');
+  const buttons=main.querySelectorAll('[data-view]');
+  function list() {
+    const search=plain(find.value.trim()).replaceAll('ё','е');
+    const filtered=summary[view].filter(item=>
+      (!misses.checked || item.attempts>item.right) &&
+      plain(item.ru+' '+item.en).replaceAll('ё','е').includes(search));
+    main.querySelector('#count').textContent=filtered.length+' of '+summary[view].length+' '+view;
+    main.querySelector('#explain').textContent=view==='words'
+      ?'Each attempt counts one answered phrase containing this word. Scores are for the whole phrase.'
+      :'Most recent first. Tap a phrase to see the explanation and practice it again.';
+    entries.innerHTML=filtered.map(entry=>`<details>
+      <summary><span class="entry"><b lang="ru">${entry.ru}</b><small>${entry.en}</small>
+      <span class="record">${attemptLine(entry)}</span></span>${icon('next')}</summary>
+      <small>Last practiced ${new Date(entry.last).toLocaleString()} · ${entry.lastRight?'Correct':'Missed'}</small>
+      ${entry.items.map(q=>`<div class="example">
+        ${view==='words'?`<b lang="ru">${q.ru}</b> · ${q.options[0]}`:''}
+        <p>${q.note}</p>
+        <button class="secondary" data-review="${q.id}">Practice this phrase ${icon('arrow')}</button>
+      </div>`).join('')}
+      </details>`).join('') || '<p>No matching entries.</p>';
+  }
+  entries.onclick=e=>{
+    const id=e.target.closest('[data-review]')?.dataset.review;
+    if (!id) return;
+    round=start('practice',{...state.config,goal:1},[deck.find(q=>q.id===id)]);
+    ask();
+  };
+  buttons.forEach(button=>button.onclick=()=>{
+    view=button.dataset.view;
+    buttons.forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+    list();
+  });
+  find.oninput=list;
+  misses.onchange=list;
+  list();
+}
+
 function home(saved=false) {
   const {goal,minutes} = state.config;
   const valid = handoff(state.expiry,Date.now());
@@ -60,7 +148,7 @@ function home(saved=false) {
     <button class="primary" data-action="challenge">Start challenge ${icon('arrow')}</button>
     </section>
     ${valid?'<button class="secondary" data-action="retry">Open Unlock again →</button>':''}
-    <h2>Today’s progress</h2>
+    <div class="between today"><h2>Today’s progress</h2><button class="secondary" data-action="learning">My learning ${icon("next")}</button></div>
     <section class="stats surface">
       ${stat('check','green',state.correct,'Correct answers')}
       ${stat('key','gold',state.wins,'Unlocks earned')}
@@ -110,7 +198,8 @@ function respond(choice,options) {
   }
   save();
   const q=round.queue[0];
-  if (round.expiry) return finish(round.expiry, q);
+  const stats=track(q,round.correct);
+  if (round.expiry) return finish(round.expiry, q, stats);
   progress();
   main.querySelectorAll('.answer').forEach((button,i)=>{
     button.disabled=true;
@@ -120,12 +209,12 @@ function respond(choice,options) {
   const result=main.querySelector('#result');
   result.innerHTML=`<div class="feedback ${round.correct?'good':'bad'}">
     <img src="icon-180.png" alt=""><b>${round.correct?'The bear approves.':'Not quite. '+q.options[0]}</b>
-    <p>${q.note}</p></div>
+    <p>${q.note}</p><small class="record">${attemptLine(stats)}</small></div>
     <button class="primary" data-action="next">${round.score===round.goal?'Finish practice':'Continue'} ${icon('arrow')}</button>`;
   result.querySelector('button').focus({preventScroll:true});
   result.scrollIntoView({block:'nearest'});
 }
-function finish(expiry, question) {
+function finish(expiry, question, stats) {
   const url=handoff(expiry,Date.now());
   const time=new Date(expiry).toLocaleTimeString();
   render('finish',`<div class="panel">${back}<section class="surface center">
@@ -134,7 +223,7 @@ function finish(expiry, question) {
     <a class="primary" href="${url}">Open Unlock ${icon('arrow')}</a>
     <p>Allow NyetScroll Unlock to save the pass, then reopen your app.</p>
     ${question?`<div class="feedback good"><b>The bear approves.</b>
-      <p><span lang="ru">${question.ru}</span> · ${question.options[0]}</p><p>${question.note}</p></div>`:''}
+      <p><span lang="ru">${question.ru}</span> · ${question.options[0]}</p><p>${question.note}</p><small class="record">${attemptLine(stats)}</small></div>`:''}
     <small>Retrying won’t extend your time.</small>`:
     '<p>Another round? The bear is waiting.</p><button class="primary" data-action="challenge">Start challenge</button>'}
     <button class="secondary" data-action="guide">Shortcuts setup</button>
@@ -148,23 +237,30 @@ function next() {
   if (round.score===round.goal) {
     render('practiceDone',`<div class="panel">${back}<div class="surface center"><h1>Молоде́ц!</h1>
       <p>${round.score} correct in ${round.tries} attempts. Practice doesn’t earn scrolling time.</p>
-      <button class="primary" data-action="challenge">Start unlock challenge</button><button class="secondary" data-action="practice">Practice again</button></div></div>`);
+      <button class="primary" data-action="challenge">Start unlock challenge</button><button class="secondary" data-action="practice">Practice again</button><br><button class="secondary" data-action="learning">My learning</button></div></div>`);
     return;
   }
   advance(round);
   ask();
 }
+function settingsShortcut({goal,minutes}) {
+  return 'shortcuts://run-shortcut?name=NyetScroll%20Settings&input=text&text='+goal+'-'+minutes;
+}
 function preferences(config=state.config) {
   render('settings',`<div class="panel">${back}<h1>Settings</h1>
     <p><b>${contextName}</b> · <span id="offline">Offline cache unconfirmed</span></p>
-    <small>${standalone?'Gate opens your browser by default. Copy the settings link below and open it in that browser to use the same values.':'Gate uses the settings saved here when it opens this browser. The Home Screen app keeps a separate copy.'}</small>
+    <small>${standalone?'Change your next challenge here.':'Gate uses these settings when it opens this browser.'}</small>
     <form class="surface">
     <label class="line">Correct answers per round<input required type="number" inputmode="numeric" min="1" max="20" value="${config.goal}" name="goal"></label>
     <label class="line">Minutes per unlock<input required type="number" inputmode="numeric" min="1" max="60" value="${config.minutes}" name="minutes"></label>
     <small>1–20 answers · 1–60 minutes. Changes apply to the next round.</small>
+    ${standalone?`<label class="sync"><input name="relay" type="checkbox" ${state.sendToGate?'checked':''}> Also save for Gate</label>
+    <small>Install <a href="./shortcuts/NyetScroll%20Settings.shortcut" download>NyetScroll Settings</a> once. Saving opens Shortcuts and your default browser to apply these two numbers.</small>`:''}
     <button class="primary">Save settings</button></form>
+    <details><summary>Other ways to use these settings</summary>
+    <small>When you use the Home Screen app, enable “Also save for Gate” to send settings to your default browser. If you use another browser, copy the link instead.</small>
     <button class="secondary" id="copy">Copy settings link</button>
-    <small id="copied" role="status">Open this link in another browser to review and save these two values there. Your progress stays here.</small>
+    <small id="copied" role="status">Open this link in another browser to review and save these two values there. Your progress stays here.</small></details>
     <button class="secondary" data-action="guide">Shortcuts setup →</button></div>`);
   navigator.serviceWorker?.ready.then(()=> {
     const status=document.querySelector('#offline');
@@ -175,7 +271,11 @@ function preferences(config=state.config) {
   form.onsubmit=e=>{
     e.preventDefault();
     state.config=selection();
+    if (standalone) state.sendToGate=form.elements.relay.checked;
+    const send=standalone && state.sendToGate;
+    const link=settingsShortcut(state.config);
     home(save());
+    if (send) location.assign(link);
   };
   main.querySelector('#copy').onclick=async()=>{
     if (!form.reportValidity()) return;
@@ -204,7 +304,7 @@ function guide() {
   });
   update();
 }
-const actions={home,guide,next,challenge:()=>begin('challenge'),practice:()=>begin('practice'),
+const actions={home,guide,learning,next,challenge:()=>begin('challenge'),practice:()=>begin('practice'),
   retry:()=>finish(state.expiry),reload:()=>location.reload()};
 main.addEventListener('click',e=>{
   const action=e.target.closest('[data-action]')?.dataset.action;
@@ -231,6 +331,15 @@ try {
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
 function openPreset() {
+  // The Settings shortcut opens the same default browser as Gate. Consume
+  // only bounded numbers, never executable URLs or saved quiz results.
+  const apply=/^#apply=([1-9]|1[0-9]|20)-([1-9]|[1-5][0-9]|60)$/.exec(location.hash);
+  if (apply) {
+    history.replaceState(null,'',location.pathname+location.search);
+    state.config={goal:Number(apply[1]),minutes:Number(apply[2])};
+    home(save());
+    return true;
+  }
   const match=/^#settings=([1-9]\d?),([1-9]\d?)$/.exec(location.hash);
   if (!match || +match[1]>20 || +match[2]>60) return false;
   history.replaceState(null,'',location.pathname+location.search);

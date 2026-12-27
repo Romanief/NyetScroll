@@ -1,0 +1,15 @@
+#include 'actions/text'
+#include 'actions/web'
+#define name NyetScroll Settings
+#define color blue
+#define glyph gear
+#define inputs text
+#define version 17
+
+@numbers = getText(ShortcutInput)
+@pair = matchText('^([1-9]|1[0-9]|20)-([1-9]|[1-5][0-9]|60)$', @numbers)
+if @pair {
+    openURL("https://romanief.github.io/NyetScroll/settings.html#apply={@pair}")
+    stop()
+}
+show("Open NyetScroll on your Home Screen, choose Settings, then save your changes.")
