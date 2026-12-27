@@ -110,11 +110,11 @@ def check(browser):
     installed=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     installed.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
     app=installed.new_page()
-    def capture_handoff(route):
-        response=route.fetch()
-        script=response.text().replace('location.assign(link);','window.handoffURL=link;')
-        route.fulfill(response=response,body=script)
-    app.route('**/app.js',capture_handoff)
+    # Read the deployed module via the browser's network configuration.
+    script=page.evaluate("fetch('./app.js').then(response=>response.text())")
+    assert 'location.assign(link);' in script
+    script=script.replace('location.assign(link);','window.handoffURL=link;')
+    app.route('**/app.js',lambda route:route.fulfill(content_type='application/javascript',body=script))
     app.goto(url)
     app.locator('#settings').tap()
     assert app.locator('[name=relay]').is_checked()
