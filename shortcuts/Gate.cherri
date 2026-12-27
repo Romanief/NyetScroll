@@ -1,0 +1,25 @@
+#include 'actions/documents'
+#include 'actions/calendar'
+#include 'actions/text'
+#include 'actions/web'
+#define name NyetScroll Gate
+#define color red
+#define glyph lock
+#define version 17
+
+@passFile = getFile("until.txt", nil, false)
+if @passFile {
+    @input = getText(@passFile)
+    @stamp = matchText('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', @input)
+    if @stamp {
+        @expiry = date("{@stamp}")
+        @now = currentDate()
+        @limit = adjustDate(@now, "Add", qty(61, "min"))
+        if @expiry > @now {
+            if @expiry < @limit {
+                stop()
+            }
+        }
+    }
+}
+openURL("https://romanief.github.io/NyetScroll/")

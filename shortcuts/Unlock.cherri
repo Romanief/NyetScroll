@@ -1,0 +1,26 @@
+#include 'actions/documents'
+#include 'actions/calendar'
+#include 'actions/text'
+#include 'actions/web'
+#define name NyetScroll Unlock
+#define color green
+#define glyph unlockButton
+#define inputs text
+#define version 17
+
+@input = getText(ShortcutInput)
+@stamp = matchText('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', @input)
+if @stamp {
+    @expiry = date("{@stamp}")
+    @now = currentDate()
+    @limit = adjustDate(@now, "Add", qty(61, "min"))
+    if @expiry > @now {
+        if @expiry < @limit {
+            saveFile("until.txt", @input, true)
+            @local = formatTime(@expiry, "Medium")
+            show("Pass saved until {@local}. Reopen your app.")
+            stop()
+        }
+    }
+}
+show("No valid pass. Finish a NyetScroll challenge and tap Run NyetScroll Unlock.")
