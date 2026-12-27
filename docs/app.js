@@ -1,5 +1,5 @@
-import {recordAnswer,learningSummary,plain} from './learning.js';
-import {settings, shuffle, start, answer, advance, handoff, localDay} from './engine.js';
+import {recordAnswer,learningSummary,plain} from './learning.js?build=8';
+import {settings, shuffle, start, answer, advance, handoff, localDay} from './engine.js?build=8';
 
 const paths = {
   gear:'<path d="M10 2h4l.7 2.4 2 .9 2.3-1.1 2.8 3-1.2 2.1.8 2.1 1.1.4v2l-2.1.7-.9 2 1 2.1-2.8 2.7-2.1-1.1-2.1.8-.5 1.5H10L9.3 20l-2-.9L5 20.2l-2.8-3 1.2-2.1-.8-2.1-1.1-.4v-2l2.1-.7.9-2-1-2.1 2.8-2.7 2.1 1.1L10 3Z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -16,6 +16,7 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const badge = (name,color) => `<span class="icon ${color}">${icon(name)}</span>`;
 const main = document.querySelector('main');
 const key = 'nyetscroll.v1';
+const build = '8';
 let deck, round, state, page;
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const contextName = standalone ? 'Home Screen app' : 'Browser';
@@ -177,25 +178,34 @@ function ask() {
   const q=round.question;
   const practice=round.mode==='practice';
   const options=shuffle(q.options);
+  const canUnlock=!practice && round.score+1===round.goal;
+  const tag=canUnlock?'a':'button';
   render('quiz',`<div class="panel">
     ${back}
     <div class="between"><b>${practice?'Free practice':'Scroll challenge'}</b><b id="score"></b></div>
     <div class="progress"><div></div></div>
     <small>${practice?'Practice only · No scrolling time earned':'Earn '+round.minutes+' min · A wrong answer won’t reset your score'}</small>
     <section class="surface prompt"><span class="reason">${round.items.length===1?'Your pick':round.reason}</span><small>What does this mean?</small><h1 lang="ru">${q.ru}</h1></section>
-    ${options.map((opt,i)=>`<button class="answer" data-option="${i}"><span>${'ABCD'[i]}</span>${opt}</button>`).join('')}
+    ${options.map((opt,i)=>`<${tag} ${canUnlock?'href="#result" role="button"':''} class="answer" data-option="${i}"><span>${'ABCD'[i]}</span>${opt}</${tag}>`).join('')}
     <div id="result" aria-live="polite"></div></div>`);
   progress();
   main.querySelectorAll('.answer').forEach(button => {
-    button.onclick=()=>respond(options[button.dataset.option],options);
+    button.onclick=event=>respond(event, options[button.dataset.option],options);
+    if (canUnlock) button.onkeydown=event=>{
+      if (event.key===' ') { event.preventDefault(); button.click(); }
+    };
   });
 }
 function progress() {
   main.querySelector('#score').textContent=round.score+' / '+round.goal+' correct';
   main.querySelector('.progress div').style.width=100*round.score/round.goal+'%';
 }
-function respond(choice,options) {
-  if (!answer(round,choice,Date.now())) return;
+function respond(event,choice,options) {
+  if (!answer(round,choice,Date.now())) {
+    event.preventDefault();
+    return;
+  }
+  if (!round.expiry) event.preventDefault();
   if (round.correct) state.correct++;
   if (round.expiry) {
     state.expiry=round.expiry;
@@ -206,15 +216,22 @@ function respond(choice,options) {
   const q=round.question;
   const stats=track(q,round.correct);
   if (round.expiry) {
-    // Stay in the final answer's tap handler so iOS can use its user activation.
-    // Only a newly completed challenge launches Shortcuts, never a re-render.
-    const unlock=finish(round.expiry, q, stats);
-    unlock?.click();
+    // Let the user's actual tap follow the link. Keep it attached until
+    // WebKit performs the default navigation, then show the manual fallback.
+    const expiry=round.expiry;
+    const url=handoff(expiry,Date.now());
+    if (url) event.currentTarget.href=url;
+    else event.preventDefault();
+    setTimeout(()=>{
+      if (page==='quiz' && round.expiry===expiry) finish(expiry,q,stats);
+    },0);
     return;
   }
   progress();
   main.querySelectorAll('.answer').forEach((button,i)=>{
     button.disabled=true;
+    button.removeAttribute('href');
+    button.setAttribute('aria-disabled','true');
     if (options[i]===q.options[0]) button.classList.add('good');
     else if (options[i]===choice) button.classList.add('bad');
   });
@@ -244,7 +261,6 @@ function finish(expiry, question, stats) {
   if (link) link.onclick=e=>{
     if (!handoff(expiry,Date.now())) {e.preventDefault();finish(expiry);}
   };
-  return link;
 }
 function next() {
   if (round.score===round.goal) {
@@ -259,7 +275,7 @@ function next() {
 function preferences(config=state.config) {
   render('settings',`<div class="panel">${back}<h1>Settings</h1>
     <p><b>${contextName}</b> · <span id="offline">Offline cache unconfirmed</span></p>
-    <small>${standalone?'Change your next challenge here.':'Gate uses these settings when it opens this browser.'}</small>
+    <small>Build ${build} · ${standalone?'Settings stay on this iPhone.':'Open the bear icon for your installed app settings.'}</small>
     <form class="surface">
     <label class="line">Correct answers per round<input required type="number" inputmode="numeric" min="1" max="20" value="${config.goal}" name="goal"></label>
     <label class="line">Minutes per unlock<input required type="number" inputmode="numeric" min="1" max="60" value="${config.minutes}" name="minutes"></label>
@@ -269,7 +285,10 @@ function preferences(config=state.config) {
     <small>This optional link includes only the two numbers above.</small>
     <button class="secondary" id="copy">Copy settings link</button>
     <small id="copied" role="status">Open this link in another browser to review and save these two values there. Your progress stays here.</small></details>
-    <button class="secondary" data-action="guide">Shortcuts setup →</button></div>`);
+    <button class="secondary" data-action="guide">Shortcuts setup →</button>
+    <div><button class="secondary" id="check-update">Check for updates</button>
+    <small role="status" id="update-status"></small></div></div>`);
+  main.querySelector('#check-update').onclick=()=>checkUpdate(true);
   navigator.serviceWorker?.ready.then(()=> {
     const status=document.querySelector('#offline');
     if (status) status.textContent='Ready offline';
@@ -329,11 +348,61 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('storage',e=>{
   if (e.key===key) { state=read(); if (page==='home') home(); }
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=> {
-  document.querySelector('#warning').textContent='Offline setup failed. Reconnect and reload.';
-});
+// A resumed Home Screen app can stay open across many deployments. Check
+// on foreground and offer a reload instead of interrupting an active round.
+let lastCheck=0;
+function offerUpdate() {
+  const banner=document.querySelector('#update');
+  banner.hidden=false;
+  banner.querySelector('button').onclick=()=>location.reload();
+}
+async function checkUpdate(manual=false) {
+  const status=manual && document.querySelector('#update-status');
+  if (status) status.textContent='Checking…';
+  if (!('serviceWorker' in navigator)) {
+    if (status) status.textContent='Reopen online to update.';
+    return;
+  }
+  lastCheck=Date.now();
+  try {
+    const reg=await navigator.serviceWorker.getRegistration();
+    if (!reg) throw new Error('No registration');
+    if (!reg.installing) await reg.update();
+    const worker=reg.installing || reg.waiting;
+    if (worker) {
+      await new Promise((resolve,reject)=>{
+        const check=()=>{
+          if (worker.state==='activated') resolve();
+          if (worker.state==='redundant') reject(new Error('Update unavailable'));
+        };
+        worker.addEventListener('statechange',check);
+        check();
+      });
+    }
+    reg.active?.postMessage({type:'check-build',build});
+    if (status) status.textContent='Update check complete.';
+  } catch {
+    if (status) status.textContent='Couldn’t check for updates. Try again online.';
+  }
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message',event=>{
+    if (event.data?.type==='update-ready') offerUpdate();
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    navigator.serviceWorker.controller?.postMessage({type:'check-build',build});
+  });
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    reg.active?.postMessage({type:'check-build',build});
+  }).catch(()=>{
+    document.querySelector('#warning').textContent='Offline setup failed. Reconnect and reload.';
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if (!document.hidden && Date.now()-lastCheck>60000) checkUpdate();
+  });
+}
 try {
-  const response=await fetch('./questions.json');
+  const response=await fetch('./questions.json?build=8');
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
 function openPreset() {

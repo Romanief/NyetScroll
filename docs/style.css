@@ -3,8 +3,8 @@
 body{max-width:1000px;padding:calc(env(safe-area-inset-top) + 32px) 28px calc(38px + env(safe-area-inset-bottom));margin:auto}
 button,input,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{background:none}
-button,a.primary{cursor:pointer;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-weight:720;text-decoration:none}
-button:active,a.primary:active{transform:translateY(2px)}
+button,a.primary,:where(a.answer){cursor:pointer;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-weight:720;text-decoration:none}
+button:active,a.primary:active,a.answer:active{transform:translateY(2px)}
 button:disabled{cursor:default}
 svg{width:24px;height:24px;flex-shrink:0;vertical-align:middle}
 header,.row,.between{display:flex;align-items:center;justify-content:space-between}
@@ -156,3 +156,7 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--green)}
   .record{font-size:13px}
 }
 .reason{display:inline-block;background:#f8e9d1;color:#894320;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:720;margin-bottom:9px}
+
+a.answer[aria-disabled=true]{pointer-events:none}
+#update{background:#dfefde;padding:6px 16px;margin-bottom:12px;border-radius:16px}
+#update button{color:var(--green);text-decoration:underline}

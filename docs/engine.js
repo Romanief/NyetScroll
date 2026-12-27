@@ -1,4 +1,4 @@
-import {pickPhrase} from './learning.js';
+import {pickPhrase} from './learning.js?build=8';
 
 export const defaults = { goal: 3, minutes: 5 };
 

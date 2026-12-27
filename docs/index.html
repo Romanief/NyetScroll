@@ -9,12 +9,13 @@
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?build=8">
 <title>NyetScroll</title>
 </head>
 <body>
 <header><button id="brand" aria-label="NyetScroll home"><img src="icon-180.png" alt=""><span>Nyet<span>Scroll</span><small>Less scrolling. More Russian.</small></span></button><button id="settings" aria-label="Settings"></button></header>
 <div id="warning" role="alert"></div>
+<div id="update" role="status" hidden>Update ready. <button>Reload NyetScroll</button></div>
 <main tabindex="-1"><p>Getting the bear ready…</p></main>
 <noscript>Enable JavaScript to play NyetScroll.</noscript>
 <template>
@@ -67,5 +68,5 @@
 <details><summary>Browser opens or progress differs</summary><p>Check the automation points to your edited Gate. Remove any extra Open URLs actions using https. Browser history stays in the browser. Keep the original Home Screen icon to preserve its history.</p></details>
 </div>
 </template>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?build=8"></script>
 </body></html>

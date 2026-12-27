@@ -24,7 +24,7 @@ def intercept_shortcuts(page):
           const link=event.target.closest('a[href^="shortcuts://"]');
           if (!link || event.defaultPrevented) return;
           event.preventDefault();
-          window.unlocks.push({url:link.href, active:navigator.userActivation?.isActive ?? true});
+          window.unlocks.push({url:link.href, active:navigator.userActivation?.isActive ?? true, trusted:event.isTrusted});
         });""")
 
 def check(browser):
@@ -48,7 +48,7 @@ def check(browser):
                 buttons.nth(i).tap()
                 break
         page.wait_for_selector('.feedback')
-        assert page.locator('.answer:enabled').count()==0
+        assert page.locator('.answer:enabled, .answer[href]').count()==0
         assert page.locator('.feedback p').last.inner_text()
         fits()
         if page.locator('[data-action=next]').count():
@@ -69,6 +69,10 @@ def check(browser):
     tap('#brand')
     tap('#settings')
     page.wait_for_function("document.querySelector('#offline')?.textContent === 'Ready offline'")
+    assert 'Build 8' in page.locator('main').inner_text()
+    tap('#check-update')
+    page.wait_for_function("document.querySelector('#update-status').textContent === 'Update check complete.'")
+    assert not page.locator('#update').is_visible()
     tap('[data-action=guide]')
     fits()
     tap('input[type=checkbox] >> nth=0')
@@ -82,7 +86,7 @@ def check(browser):
         play(True)
         assert page.evaluate('unlocks.length')==int(i==2)
     href=page.locator('a.primary').get_attribute('href')
-    assert page.evaluate('unlocks')==[dict(url=href,active=True)]
+    assert page.evaluate('unlocks')==[dict(url=href,active=True,trusted=True)]
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert page.evaluate('unlocks.length')==1
     assert page.locator('.feedback').is_visible()
@@ -95,7 +99,7 @@ def check(browser):
     assert href==page.locator('a.primary').get_attribute('href')
     assert page.evaluate('unlocks.length')==1
     tap('a.primary')
-    assert page.evaluate('unlocks')==[dict(url=href,active=True)]*2
+    assert page.evaluate('unlocks')==[dict(url=href,active=True,trusted=True)]*2
     tap('#settings')
     for field in ['goal','minutes']:
         page.locator('[name='+field+']').fill('1')
@@ -120,10 +124,15 @@ def check(browser):
     gate.goto(url)
     gate.locator('[data-action=challenge]').tap()
     assert gate.locator('#score').inner_text()=='0 / 1 correct'
+    final_answer=answers[gate.locator('.prompt h1').inner_text()]
+    gate.locator('.answer').filter(has_not_text=final_answer).first.tap()
+    assert gate.evaluate('unlocks.length')==0
+    assert gate.locator('.answer[href]').count()==0
+    gate.locator('[data-action=next]').tap()
     gate.locator('.answer').filter(has_text=answers[gate.locator('.prompt h1').inner_text()]).tap()
     unlock=gate.get_by_role('link',name='Open Unlock')
-    assert unlock.is_visible()
-    assert gate.evaluate('unlocks')==[dict(url=unlock.get_attribute('href'),active=True)]
+    unlock.wait_for()
+    assert gate.evaluate('unlocks')==[dict(url=unlock.get_attribute('href'),active=True,trusted=True)]
     assert unlock.evaluate('el => getComputedStyle(el).backgroundColor') in ('rgb(195, 70, 47)','rgb(185, 61, 38)')
     assert unlock.evaluate('el => getComputedStyle(el).color')=='rgb(255, 255, 255)'
     assert unlock.evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
@@ -185,7 +194,7 @@ def check(browser):
     assert '2 correct answers for 7 minutes' in gate.locator('.hero p').inner_text()
     assert gate.evaluate("JSON.parse(localStorage.getItem('nyetscroll.v1')).correct")==1
     gate.locator('[data-action=learning]').tap()
-    assert gate.locator('#entries summary').count()==1
+    assert gate.locator('#entries summary').count()==2
     second.close()
     assert page.evaluate('!!navigator.serviceWorker.controller')
     # Physically stop the origin. Playwright's WebKit offline emulation

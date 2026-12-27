@@ -106,6 +106,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 | Denied or expired permissions | Reselect both folder references. Run a challenge and Gate again. In shortcut Details → Privacy use Reset Privacy if available, then grant access again. |
 | Link fails | Confirm the exact shortcut name and allow opening Shortcuts. Retry from Home while valid. Confirm Settings says Home Screen app. |
 | Incorrect date | Check automatic device time and that the file contains only one UTC timestamp. Try using the Text variable converted to Date directly. Verify local time before enabling automation. |
+| White Unlock button or old screen | With internet on, swipe NyetScroll away in the app switcher. Reopen it from the bear icon and give the update time to download. Reopen it once more if needed. Look for Build 8 or later under Settings. Keep the icon and the website data to retain progress. |
 | Offline failure | Load from the bear icon online and wait for Ready offline there. The browser cache may be independent. Keep the folder under On My iPhone. |
 
 ## How the handoff works
@@ -118,7 +119,7 @@ Shortcuts is the authority for access. The app records earned minutes, not saved
 
 ## Deployment and tests
 
-GitHub Pages publishes `main` → `/docs` over HTTPS. All URLs are relative. Increment the cache version in `docs/sw.js` whenever cached files change. New workers activate when the updated shell is cached. Reload to see changes. Activation deletes only older NyetScroll shell caches and leaves localStorage alone.
+GitHub Pages publishes `main` → `/docs` over HTTPS. All URLs are relative. For shell releases, increment the matching build constants in docs/sw.js and docs/app.js and the build query parameters on the stylesheet, scripts, module imports and questions. Use the same number in the browser regression checks. Builds 1–7 refresh once when the new worker activates. This can end an unfinished quiz, while recorded answers, settings and earned passes stay in localStorage. From Build 8, the app checks on resume and offers a reload when an update is ready. Settings also includes Check for updates.
 
 For development in Codex Cloud, Node 22.7+ and Python 3 suffice. Playwright is a test-only dependency. The browser suite accepts optional `WEBKIT_PATH` and `CHROMIUM_PATH` environment variables for existing executables.
 
@@ -128,6 +129,7 @@ python tests/shortcuts.py
 python -m pip install playwright
 python -m playwright install --with-deps chromium webkit
 python tests/browser.py
+python tests/upgrade.py  # needs the Build 5 commit in Git history
 python tests/browser.py https://romanief.github.io/NyetScroll/
 # Optional local preview
 python -m http.server 3000 --directory docs
@@ -138,6 +140,7 @@ python -m http.server 3000 --directory docs
 | Check | Result |
 | --- | --- |
 | Node learning and pass tests | 15 passed. Includes spaced reviews, 3,600 simulated selections, shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
+| Cached Build 5 → Build 8 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
 | Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, link payload, persistence and expired link. Live Chromium also used simulated offline mode |
 | Shortcut simulation | 4 passed. Includes legacy settings input bounds, app-only redirect, pass writes and expiry |
