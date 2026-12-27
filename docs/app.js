@@ -69,6 +69,11 @@ function track(question,correct) {
 function attemptLine(entry) {
   return entry.attempts+' '+(entry.attempts===1?'attempt':'attempts')+' · '+entry.right+' correct · '+(entry.attempts-entry.right)+' missed';
 }
+function reviewHint(entry) {
+  if (!entry.lastRight) return 'We’ll bring this back after a few other phrases.';
+  if (entry.due<=Date.now()) return 'Due for review';
+  return 'Next review target · '+new Date(entry.due).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
 function learning() {
   if (!deck) return begin('practice');
   const summary=learningSummary(deck,historyData());
@@ -92,7 +97,7 @@ function learning() {
     <div class="between"><small id="count" aria-live="polite"></small>
       <label class="filter"><input type="checkbox" id="misses"> Missed before</label></div>
     <small id="explain"></small><div class="surface" id="entries"></div>
-    <small>Counts start with the first answer after this update. Your browser and Home Screen app keep their own history.</small>`}
+    <small>Missed phrases come back sooner. As you remember them over time, reviews get further apart. Practice and challenges share your progress here.</small>`}
     </div>`);
   if (!summary.attempts) return;
   let view='phrases';
@@ -113,6 +118,7 @@ function learning() {
       <summary><span class="entry"><b lang="ru">${entry.ru}</b><small>${entry.en}</small>
       <span class="record">${attemptLine(entry)}</span></span>${icon('next')}</summary>
       <small>Last practiced ${new Date(entry.last).toLocaleString()} · ${entry.lastRight?'Correct':'Missed'}</small>
+      ${view==='phrases'?`<small>${reviewHint(entry)}</small>`:''}
       ${entry.items.map(q=>`<div class="example">
         ${view==='words'?`<b lang="ru">${q.ru}</b> · ${q.options[0]}`:''}
         <p>${q.note}</p>
@@ -123,7 +129,7 @@ function learning() {
   entries.onclick=e=>{
     const id=e.target.closest('[data-review]')?.dataset.review;
     if (!id) return;
-    round=start('practice',{...state.config,goal:1},[deck.find(q=>q.id===id)]);
+    round=start('practice',{...state.config,goal:1},[deck.find(q=>q.id===id)],historyData());
     ask();
   };
   buttons.forEach(button=>button.onclick=()=>{
@@ -164,11 +170,11 @@ function begin(mode) {
     render('error',`<div class="panel">${back}<p>The questions didn’t load. Reconnect and try again.</p><button class="primary" data-action="reload">Reload</button></div>`);
     return;
   }
-  round=start(mode,state.config,deck);
+  round=start(mode,state.config,deck,historyData());
   ask();
 }
 function ask() {
-  const q=round.queue[0];
+  const q=round.question;
   const practice=round.mode==='practice';
   const options=shuffle(q.options);
   render('quiz',`<div class="panel">
@@ -176,7 +182,7 @@ function ask() {
     <div class="between"><b>${practice?'Free practice':'Scroll challenge'}</b><b id="score"></b></div>
     <div class="progress"><div></div></div>
     <small>${practice?'Practice only · No scrolling time earned':'Earn '+round.minutes+' min · A wrong answer won’t reset your score'}</small>
-    <section class="surface prompt"><small>What does this mean?</small><h1 lang="ru">${q.ru}</h1></section>
+    <section class="surface prompt"><span class="reason">${round.items.length===1?'Your pick':round.reason}</span><small>What does this mean?</small><h1 lang="ru">${q.ru}</h1></section>
     ${options.map((opt,i)=>`<button class="answer" data-option="${i}"><span>${'ABCD'[i]}</span>${opt}</button>`).join('')}
     <div id="result" aria-live="polite"></div></div>`);
   progress();
@@ -197,7 +203,7 @@ function respond(choice,options) {
     state.minutes+=round.minutes;
   }
   save();
-  const q=round.queue[0];
+  const q=round.question;
   const stats=track(q,round.correct);
   if (round.expiry) {
     // Stay in the final answer's tap handler so iOS can use its user activation.
@@ -247,7 +253,7 @@ function next() {
       <button class="primary" data-action="challenge">Start unlock challenge</button><button class="secondary" data-action="practice">Practice again</button><br><button class="secondary" data-action="learning">My learning</button></div></div>`);
     return;
   }
-  advance(round);
+  advance(round,historyData());
   ask();
 }
 function preferences(config=state.config) {

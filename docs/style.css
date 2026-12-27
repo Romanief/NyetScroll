@@ -155,3 +155,4 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--green)}
   .today button{font-size:13px}
   .record{font-size:13px}
 }
+.reason{display:inline-block;background:#f8e9d1;color:#894320;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:720;margin-bottom:9px}

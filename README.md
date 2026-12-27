@@ -31,6 +31,16 @@ On Home, tap **My learning** beside Today’s progress. Both practice and challe
 - **Words** counts answered prompts containing each Russian word form, once per attempt. A correct phrase contributes to the correct count of each word in it. These are contextual encounters, not individual vocabulary tests. Search in Russian or English, with or without stress marks. **Missed before** includes items you have missed at least once.
 - Accuracy uses answered phrases as its denominator. The 20 prompts have 42 distinct word forms. History uses stable item IDs under `nyetscroll.answers.v1` in localStorage. The shortcut transfers no learning history. Browser-only answers remain in that browser. Using the bear for all new rounds keeps their history together.
 
+## How your next phrase is chosen
+
+Free practice and unlock challenges use the same local answer history. Each question shows why it was chosen. The number of correct answers required and the time earned are unchanged.
+
+- The last three distinct phrases normally stay out of rotation, including across one-question rounds. A phrase you got right stays out for the rest of that round. A tiny deck, the last unsolved items in a long round, or deliberately choosing one phrase can shorten the gap.
+- Misses return sooner. Repeated misses get extra breathing room during quick sessions. The quiz weighs past accuracy, the last result, time overdue and how recently you practiced.
+- Every third selection favors a new phrase, or one you haven’t practiced recently when all phrases are familiar. Other turns can introduce new material too. New phrases are drawn from the next three untried items in lesson order.
+- After an initial success, target reviews are 10 minutes, then 1, 3, 7, 14 and 30 days apart as you recall the phrase at or after its target. A miss resets that progression. Extra practice can appear sooner and does not advance the schedule or postpone a target on a correct answer.
+- Expand a phrase in **My learning** for its review target. These are selection preferences, not alarms or guaranteed appointments. No notifications or background tasks are needed. Prior answers still count. Older records start from the last known outcome because they lack a complete recall sequence.
+
 ## Configure Shortcuts
 
 Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut?v=home) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
@@ -113,8 +123,7 @@ GitHub Pages publishes `main` → `/docs` over HTTPS. All URLs are relative. Inc
 For development in Codex Cloud, Node 22.7+ and Python 3 suffice. Playwright is a test-only dependency. The browser suite accepts optional `WEBKIT_PATH` and `CHROMIUM_PATH` environment variables for existing executables.
 
 ```sh
-node tests/engine.test.js
-node tests/learning.test.js
+node --test
 python tests/shortcuts.py
 python -m pip install playwright
 python -m playwright install --with-deps chromium webkit
@@ -128,7 +137,7 @@ python -m http.server 3000 --directory docs
 
 | Check | Result |
 | --- | --- |
-| Node learning and pass tests | 8 passed. Includes shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
+| Node learning and pass tests | 15 passed. Includes spaced reviews, 3,600 simulated selections, shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
 | Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, link payload, persistence and expired link. Live Chromium also used simulated offline mode |
 | Shortcut simulation | 4 passed. Includes legacy settings input bounds, app-only redirect, pass writes and expiry |
@@ -136,4 +145,4 @@ python -m http.server 3000 --directory docs
 
 WebKit's simulated offline navigation returned an internal error. The local test therefore removes the HTTP origin entirely. The live WebKit test keeps network access. Neither engine runs iOS Shortcuts.
 
-The 500-item curriculum, adaptive reviews, placement, additional exercise types, long-term statistics, themes and backups are deferred until the iPhone workflow is confirmed.
+The 500-item curriculum, placement, additional exercise types, long-term statistics, themes and backups are deferred until the iPhone workflow is confirmed.

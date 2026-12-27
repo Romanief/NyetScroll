@@ -152,6 +152,28 @@ def check(browser):
     assert app.evaluate("JSON.parse(localStorage.getItem('nyetscroll.v1')).sendToGate===undefined")
     app.reload()
     assert '2 correct answers for 7 minutes' in app.locator('.hero p').inner_text()
+    # Four old-style entries. The first phrase was missed and three different
+    # phrases have since been answered, so a one-question round should retry it.
+    app.evaluate('''items=>{
+        const history={};
+        items.forEach((q,i)=>history[q.id]={attempts:1,right:+(i>0),last:Date.now()-4000+i,lastRight:i>0});
+        localStorage.setItem('nyetscroll.answers.v1',JSON.stringify(history));
+    }''',questions[:4])
+    app.locator('#settings').tap()
+    app.locator('[name=goal]').fill('1')
+    app.locator('form button').tap()
+    app.reload()
+    app.locator('[data-action=practice]').tap()
+    assert app.locator('.reason').inner_text()=='Try again'
+    assert app.locator('.prompt h1').inner_text()==questions[0]['ru']
+    app.locator('.answer').filter(has_text=questions[0]['options'][0]).tap()
+    app.wait_for_selector('.feedback')
+    item=app.evaluate("JSON.parse(localStorage.getItem('nyetscroll.answers.v1')).hello")
+    assert item['attempts']==2 and item['stage']==1 and item['due']-item['last']==600000
+    app.reload()
+    app.locator('[data-action=challenge]').tap()
+    assert app.locator('.reason').inner_text()=='New phrase'
+    assert app.locator('.prompt h1').inner_text() not in [q['ru'] for q in questions[:4]]
     installed.close()
     # Previously issued manual settings links still work.
     gate.goto(url+'settings.html#apply=2-7',wait_until='commit')

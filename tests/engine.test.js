@@ -4,7 +4,7 @@ import {answer, advance, start, handoff, settings, localDay} from '../docs/engin
 import {readFileSync} from 'node:fs';
 const items = JSON.parse(readFileSync(new URL('../docs/questions.json',import.meta.url)));
 const now = Date.parse('2026-03-29T00:59:00Z');
-const play = (r, index=0) => answer(r, r.queue[0].options[index], now);
+const play = (r, index=0) => answer(r, r.question.options[index], now);
 test('20 distinct prompts with four distinct answers and explanations',()=>{
   assert.equal(new Set(items.map(q=>q.ru)).size,20);
   for(const q of items) {

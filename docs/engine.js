@@ -1,3 +1,5 @@
+import {pickPhrase} from './learning.js';
+
 export const defaults = { goal: 3, minutes: 5 };
 
 export function settings(input) {
@@ -17,18 +19,23 @@ export function shuffle(items) {
   return copy;
 }
 
-export function start(mode, config, items) {
-  return { ...settings(config), mode, queue: shuffle(items), score: 0, tries: 0, expiry: null };
+export function start(mode, config, items, history={}, now=Date.now()) {
+  const solved=new Set();
+  return { ...settings(config), mode, items, solved, score:0, tries:0, expiry:null,
+    ...pickPhrase(items,history,solved,now) };
 }
 
 export function answer(round, choice, now) {
   if (round.choice || round.score >= round.goal) return false;
-  const question = round.queue[0];
+  const question = round.question;
   if (!question.options.includes(choice)) return false;
   round.choice = choice;
   round.tries++;
   round.correct = choice === question.options[0];
-  if (round.correct) round.score++;
+  if (round.correct) {
+    round.score++;
+    round.solved.add(question.id);
+  }
   if (round.score === round.goal && round.mode === 'challenge') {
     // Drop fractional seconds to simplify parsing in Shortcuts.
     round.expiry = Math.floor(now / 1000) * 1000 + round.minutes * 60000;
@@ -36,9 +43,9 @@ export function answer(round, choice, now) {
   return true;
 }
 
-export function advance(round) {
+export function advance(round, history={}, now=Date.now()) {
   if (!round.choice || round.score >= round.goal) return;
-  round.queue.push(round.queue.shift());
+  Object.assign(round,pickPhrase(round.items,history,round.solved,now));
   round.choice = null;
 }
 
