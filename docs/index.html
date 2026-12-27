@@ -9,7 +9,7 @@
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
-<link rel="stylesheet" href="./style.css?build=8">
+<link rel="stylesheet" href="./style.css?build=9">
 <title>NyetScroll</title>
 </head>
 <body>
@@ -31,12 +31,12 @@
 </ol>
 <label><input type="checkbox">Installed and folder created</label></details>
 <details><summary>2. Install NyetScroll Unlock</summary>
-<p>In Safari, download the signed shortcut. If you already made one with this name, rename your old copy first.</p>
-<a class="primary" download="NyetScroll Unlock.shortcut" href="./shortcuts/NyetScroll%20Unlock.shortcut">Download Unlock</a>
+<p>In Safari, download the signed shortcut. To enable automatic return to Instagram, replace your existing Unlock and reselect its folder. Keep Gate and your automation.</p>
+<a class="primary" download="NyetScroll Unlock.shortcut" href="./shortcuts/NyetScroll%20Unlock.shortcut?v=instagram">Download Unlock</a>
 <ol>
-<li>Open the download in Files → Downloads, review it and tap <b>Add Shortcut</b>. Keep the name <b>NyetScroll Unlock</b>.</li>
+<li>Open the download in Files → Downloads, review it and tap <b>Add Shortcut</b>. Choose <b>Replace</b> if prompted. Keep the name <b>NyetScroll Unlock</b>.</li>
 <li>In Shortcuts, tap ••• on Unlock. In <b>Save File</b> choose <b>On My iPhone → NyetScroll</b>. Keep the subpath <code>until.txt</code> and Overwrite enabled. Tap Done.</li>
-<li>The last correct challenge answer tries to open Unlock automatically. If Shortcuts stays closed, tap <b>Open Unlock</b>. Allow any iOS prompts. Compare the confirmation time to the quiz end time. Check Files for one until.txt with a UTC timestamp ending in Z.</li>
+<li>The last correct challenge answer tries to open Unlock automatically. If Shortcuts stays closed, tap <b>Open Unlock</b>. Allow any iOS prompts. Unlock should open Instagram after saving. Check Files for one until.txt with a UTC timestamp ending in Z.</li>
 </ol>
 <label><input type="checkbox">I verified the timestamp in Files</label></details>
 <details><summary>3. Install NyetScroll Gate</summary>
@@ -52,21 +52,21 @@
 <ol>
 <li>In Shortcuts → Automation → + → <b>App</b>, tap Choose. Select Instagram first. Tick <b>Is Opened</b> only, choose <b>Run Immediately</b> and tap Next. On older iOS, disable Ask Before Running.</li>
 <li>Choose <b>NyetScroll Gate</b> or New Blank Automation → Run Shortcut → NyetScroll Gate. Save. Never include Shortcuts, Files, NyetScroll, or the browser in this trigger.</li>
-<li>After testing, edit Choose to include TikTok and other apps, or repeat these steps for each with the same Gate. Never put Open Instagram inside Gate.</li>
+<li>After testing, edit Choose to include TikTok and other apps, or repeat these steps for each with the same Gate. All unlocks open Instagram, even if another app triggered Gate. Never put Open Instagram inside Gate.</li>
 </ol>
 <label><input type="checkbox">App automation enabled</label></details>
 <details><summary>5. Test the full loop</summary>
-<p>Wait for the first pass to expire. Open Instagram. After redirect, try one wrong answer, then one right answer. Send the pass and return to Instagram manually. Switch away and back twice within the minute. No new quiz should appear. After the displayed expiry, leave and reopen Instagram. Expect a redirect.</p>
+<p>Wait for the first pass to expire. Open Instagram. After redirect, try one wrong answer, then one right answer. Unlock should save the pass and take you straight back to Instagram. Switch away and back twice within the minute. No new quiz should appear. After the displayed expiry, leave and reopen Instagram. Expect a redirect.</p>
 <p>Try again in Airplane Mode once the app is cached and permissions are granted. Restore 3 answers and 5 minutes in Settings when done.</p>
 <label><input type="checkbox">Passed on my iPhone</label></details>
 </div>
 <h2>Troubleshooting</h2>
 <div class="surface">
 <details><summary>Loop or unexpected redirect</summary><p>Disable the automation first. Check for duplicate automations and remove browser, Shortcuts and NyetScroll triggers. Confirm both shortcuts use the same local file, not until 2.txt. Verify Overwrite is on, the parsed time is correct, and Stop This Shortcut is inside the future-date If. A pass starts at the last right answer.</p></details>
-<details><summary>Nothing happens or access denied</summary><p>Check Run Immediately, the exact shortcut name and the final Open action. Retry the link from Home while the pass is valid. Run Gate manually and grant file permissions. If permissions expired, reselect the local folder in both shortcuts or use shortcut Details → Privacy → Reset Privacy if available, then authorize again. If the file is missing, complete step 2 again.</p></details>
+<details><summary>Nothing happens or access denied</summary><p>Check Run Immediately and the exact shortcut name. If Unlock still says “Pass saved”, replace it in step 2. If its Open App action is blank, select Instagram. Retry the link from Home while the pass is valid. Run Gate manually and grant file permissions. If permissions expired, reselect the local folder in both shortcuts or use shortcut Details → Privacy → Reset Privacy if available, then authorize again. If the file is missing, complete step 2 again.</p></details>
 <details><summary>Wrong date or no parsed date</summary><p>Check Settings → General → Date &amp; Time → Set Automatically. Confirm until.txt contains only the ISO timestamp. Check that the Date action reads the matched timestamp. If import fails, use the <a href="https://github.com/Romanief/NyetScroll#manual-setup">manual setup guide</a>. Verify the local end time again before enabling automation. Don’t replace the expiry with Current Date plus minutes, which would extend a replayed pass.</p></details>
 <details><summary>Browser opens or progress differs</summary><p>Check the automation points to your edited Gate. Remove any extra Open URLs actions using https. Browser history stays in the browser. Keep the original Home Screen icon to preserve its history.</p></details>
 </div>
 </template>
-<script type="module" src="./app.js?build=8"></script>
+<script type="module" src="./app.js?build=9"></script>
 </body></html>

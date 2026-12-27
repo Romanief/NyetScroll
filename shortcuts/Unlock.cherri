@@ -1,7 +1,7 @@
 #include 'actions/documents'
 #include 'actions/calendar'
 #include 'actions/text'
-#include 'actions/web'
+#include 'actions/device'
 #define name NyetScroll Unlock
 #define color green
 #define glyph unlockButton
@@ -16,11 +16,15 @@ if @stamp {
     @limit = adjustDate(@now, "Add", qty(61, "min"))
     if @expiry > @now {
         if @expiry < @limit {
-            saveFile("until.txt", @input, true)
-            @local = formatTime(@expiry, "Medium")
-            show("Pass saved until {@local}. Reopen your app.")
-            stop()
+            @saved = saveFile("until.txt", @input, true)
+            if @saved {
+                @afterSave = currentDate()
+                if @expiry > @afterSave {
+                    openApp("com.burbn.instagram")
+                    stop()
+                }
+            }
         }
     }
 }
-show("No valid pass. Finish a NyetScroll challenge and tap Run NyetScroll Unlock.")
+show("No active pass. Check Save File and finish a new NyetScroll challenge.")

@@ -43,7 +43,11 @@ Free practice and unlock challenges use the same local answer history. Each ques
 
 ## Configure Shortcuts
 
-Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut?v=home) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
+Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut?v=instagram) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut?v=home) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
+
+Already using Gate? For automatic return to Instagram, replace only **NyetScroll Unlock** from the link above. Tap **••• → Save File** and select **On My iPhone → NyetScroll**, the same folder as Gate. Keep the subpath `until.txt` and Overwrite enabled. If the **Open App** field is blank, choose **Instagram**. Keep the existing automation. Updating the Home Screen app alone cannot update an installed shortcut.
+
+The signed Unlock checks the saved file result and checks expiry again after saving. Only then does it open Instagram. This triggers Gate, which should see the active pass and stop quietly. Unlock receives only a timestamp, so it opens Instagram even for challenges started outside Instagram. Free practice never calls Unlock.
 
 ## Manual setup
 
@@ -58,7 +62,7 @@ In Shortcuts, tap **+** and rename the new shortcut **NyetScroll Unlock**. Use t
 1. **Text** → insert the **Shortcut Input** variable. Use the variable picker in the keyboard toolbar or hold the text field and choose Select Variable. The word “Input” typed by hand will not work.
 2. **Set Name** → rename that Text to `until.txt`. Include the extension.
 3. **Save File** → save the renamed output. Expand options, turn off Ask Where to Save, choose On My iPhone → NyetScroll, and enable Overwrite If File Exists. Leave any optional subpath empty.
-4. **Show Result** → select the original Text variable. Alternatively, show a notification with the Text variable to avoid an extra confirmation tap. Save the shortcut.
+4. **If** → Saved File **has any value**. Inside it, use **Get Dates from Input** with the original Text, then **If** Dates **is after** Current Date. Inside this second If, add **Open App** → **Instagram**. Leave both Otherwise branches empty. Save the shortcut.
 
 Run **Start challenge** from the bear icon. Your final correct answer tries to open Unlock automatically. Accept any iOS prompts. If Shortcuts does not open, tap **Open Unlock**. Open Files and check for one `until.txt` containing just an ISO timestamp like `2026-04-03T18:05:00Z`. The Z denotes UTC. This initializes the file. Do not run the saver by itself with empty input.
 
@@ -93,7 +97,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 - [ ] With an expired file, opening Instagram redirects. Record whether Open App, Go to Home Screen or Open URLs was used.
 - [ ] A wrong answer leaves progress at zero. A correct answer reaches the one-answer test goal.
 - [ ] The last correct answer opens Shortcuts once from the Home Screen app. If iOS blocks it, try the Open Unlock button. Files shows one updated timestamp. Gate parses the matching local time.
-- [ ] Reopen Instagram manually twice before expiry. Both launches should stay in Instagram. After the displayed time, leave Instagram and reopen it. The redirect should return.
+- [ ] Check that Instagram reopens automatically after the save. Switch away and back twice before expiry. Both launches should stay in Instagram. After the displayed time, leave Instagram and reopen it. The redirect should return.
 - [ ] Repeat in Airplane Mode once cached and authorized. Report differences, iOS version and any error text.
 - [ ] Restore 3 correct answers and 5 minutes. A wrong answer never erases earlier correct answers.
 
@@ -140,11 +144,11 @@ python -m http.server 3000 --directory docs
 | Check | Result |
 | --- | --- |
 | Node learning and pass tests | 15 passed. Includes spaced reviews, 3,600 simulated selections, shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
-| Cached Build 5 → Build 8 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
+| Cached Build 5 → Build 9 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
 | Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, link payload, persistence and expired link. Live Chromium also used simulated offline mode |
-| Shortcut simulation | 4 passed. Includes legacy settings input bounds, app-only redirect, pass writes and expiry |
-| Real iPhone | Original Gate and Unlock reported working. The new webapp launch requires an iPhone test |
+| Shortcut simulation | 5 passed. Includes the Instagram return, failed saves, expiry during a permission delay, immediate Gate recheck, app-only redirect and legacy settings input bounds |
+| Real iPhone | Original Gate and Unlock reported working. The Home Screen launch and automatic Instagram return require an iPhone test |
 
 WebKit's simulated offline navigation returned an internal error. The local test therefore removes the HTTP origin entirely. The live WebKit test keeps network access. Neither engine runs iOS Shortcuts.
 

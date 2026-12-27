@@ -1,5 +1,5 @@
-import {recordAnswer,learningSummary,plain} from './learning.js?build=8';
-import {settings, shuffle, start, answer, advance, handoff, localDay} from './engine.js?build=8';
+import {recordAnswer,learningSummary,plain} from './learning.js?build=9';
+import {settings, shuffle, start, answer, advance, handoff, localDay} from './engine.js?build=9';
 
 const paths = {
   gear:'<path d="M10 2h4l.7 2.4 2 .9 2.3-1.1 2.8 3-1.2 2.1.8 2.1 1.1.4v2l-2.1.7-.9 2 1 2.1-2.8 2.7-2.1-1.1-2.1.8-.5 1.5H10L9.3 20l-2-.9L5 20.2l-2.8-3 1.2-2.1-.8-2.1-1.1-.4v-2l2.1-.7.9-2-1-2.1 2.8-2.7 2.1 1.1L10 3Z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -16,7 +16,7 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const badge = (name,color) => `<span class="icon ${color}">${icon(name)}</span>`;
 const main = document.querySelector('main');
 const key = 'nyetscroll.v1';
-const build = '8';
+const build = '9';
 let deck, round, state, page;
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const contextName = standalone ? 'Home Screen app' : 'Browser';
@@ -250,7 +250,7 @@ function finish(expiry, question, stats) {
     <img src="icon-180.png" alt=""><h1>${url?'Time earned!':'Time expired'}</h1>
     ${url?`<p>${question?'<b>'+round.score+' / '+round.goal+' correct · '+round.minutes+' min earned</b><br>':''}Pass ends at <b>${time}</b></p>
     <a class="primary" href="${url}">Open Unlock ${icon('arrow')}</a>
-    <p>If Shortcuts didn’t open, tap <b>Open Unlock</b>. Once the pass is saved, reopen your app.</p>
+    <p>Unlock saves your pass and opens Instagram. If Shortcuts didn’t open, tap <b>Open Unlock</b>.</p>
     ${question?`<div class="feedback good"><b>The bear approves.</b>
       <p><span lang="ru">${question.ru}</span> · ${question.options[0]}</p><p>${question.note}</p><small class="record">${attemptLine(stats)}</small></div>`:''}
     <small>Retrying won’t extend your time.</small>`:
@@ -402,7 +402,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 try {
-  const response=await fetch('./questions.json?build=8');
+  const response=await fetch('./questions.json?build=9');
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
 function openPreset() {

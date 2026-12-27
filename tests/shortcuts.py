@@ -29,7 +29,7 @@ def load(name):
     assert not stack
     return actions
 
-def run(name, files, at, text=None):
+def run(name, files, at, text=None, *, save_ok=True, save_seconds=0):
     values, outputs = {}, {}
     def resolve(x):
         if not isinstance(x,dict): return x
@@ -73,10 +73,18 @@ def run(name, files, at, text=None):
         elif kind=='format.date': value=str(resolve(p['WFDate']))
         elif kind=='documentpicker.save':
             assert p['WFSaveFileOverwrite'] and not p['WFAskWhereToSave']
-            files[p['WFFileDestinationPath']]=resolve(p['WFInput'])
+            value = None
+            if save_ok:
+                value = p['WFFileDestinationPath']
+                files[value] = resolve(p['WFInput'])
+            at += dt.timedelta(seconds=save_seconds)
+        elif kind=='openapp':
+            assert p['WFSelectedApp']['BundleIdentifier']==p['WFAppIdentifier']
+            return p['WFAppIdentifier']
         elif kind=='exit': return 'stop'
         elif kind=='openurl': return resolve(p['WFInput'])
-        elif kind in ['showresult','nothing']: continue
+        elif kind=='showresult': return 'message'
+        elif kind=='nothing': continue
         else: raise AssertionError(kind)
         if 'UUID' in p: outputs[p['UUID']]=value
 
@@ -94,12 +102,24 @@ class WorkflowTests(unittest.TestCase):
         files={}
         for minutes in (1,5,60):
             stamp=payload(minutes)
-            self.assertEqual(run('Unlock',files,now,stamp),'stop')
+            self.assertEqual(run('Unlock',files,now,stamp),'com.burbn.instagram')
             self.assertEqual(files,{'until.txt':stamp})
             expiry=now+dt.timedelta(minutes=minutes)
             for t in (now,now+dt.timedelta(seconds=2),expiry-dt.timedelta(seconds=1)):
                 self.assertEqual(run('Gate',files,t),'stop')
             self.assertEqual(run('Gate',files,expiry),'webapp://romanief.github.io/NyetScroll/')
+    def test_return_requires_saved_active_pass(self):
+        stamp = payload(1)
+        files = {}
+        self.assertEqual(run('Unlock',files,now,stamp,save_ok=False),'message')
+        self.assertFalse(files)
+        self.assertEqual(run('Unlock',files,now,stamp,save_seconds=60),'message')
+        self.assertEqual(run('Gate',files,now+dt.timedelta(seconds=60)),
+                         'webapp://romanief.github.io/NyetScroll/')
+        self.assertEqual(run('Unlock',files,now,stamp,save_seconds=10),'com.burbn.instagram')
+        self.assertEqual(run('Gate',files,now+dt.timedelta(seconds=10)),'stop')
+        self.assertEqual(files,{'until.txt':stamp})
+
     def test_app_only(self):
         actions=load('Gate')
         self.assertEqual(actions[-1]['WFWorkflowActionIdentifier'],'is.workflow.actions.openurl')
@@ -110,12 +130,12 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(run('Settings',{},now,pair),
                 'https://romanief.github.io/NyetScroll/settings.html#apply='+pair)
         for pair in ('','0-5','21-1','3-61','3-5/extra'):
-            self.assertIsNone(run('Settings',{},now,pair))
+            self.assertEqual(run('Settings',{},now,pair),'message')
 
     def test_invalid(self):
         for stamp in (None,'','broken','2026-03-29T00:59:58Z','2026-03-29T02:01:00Z'):
             files={}
-            run('Unlock',files,now,stamp)
+            self.assertEqual(run('Unlock',files,now,stamp),'message')
             self.assertFalse(files)
             if stamp: files['until.txt']=stamp
             self.assertEqual(run('Gate',files,now),'webapp://romanief.github.io/NyetScroll/')

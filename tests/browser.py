@@ -69,7 +69,7 @@ def check(browser):
     tap('#brand')
     tap('#settings')
     page.wait_for_function("document.querySelector('#offline')?.textContent === 'Ready offline'")
-    assert 'Build 8' in page.locator('main').inner_text()
+    assert 'Build 9' in page.locator('main').inner_text()
     tap('#check-update')
     page.wait_for_function("document.querySelector('#update-status').textContent === 'Update check complete.'")
     assert not page.locator('#update').is_visible()
@@ -132,6 +132,7 @@ def check(browser):
     gate.locator('.answer').filter(has_text=answers[gate.locator('.prompt h1').inner_text()]).tap()
     unlock=gate.get_by_role('link',name='Open Unlock')
     unlock.wait_for()
+    assert 'opens Instagram' in gate.locator('main').inner_text()
     assert gate.evaluate('unlocks')==[dict(url=unlock.get_attribute('href'),active=True,trusted=True)]
     assert unlock.evaluate('el => getComputedStyle(el).backgroundColor') in ('rgb(195, 70, 47)','rgb(185, 61, 38)')
     assert unlock.evaluate('el => getComputedStyle(el).color')=='rgb(255, 255, 255)'
