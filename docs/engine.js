@@ -1,4 +1,4 @@
-import {pickPhrase} from './learning.js?build=9';
+import {pickPhrase} from './learning.js?build=10';
 
 export const defaults = { goal: 3, minutes: 5 };
 
@@ -49,10 +49,15 @@ export function advance(round, history={}, now=Date.now()) {
   round.choice = null;
 }
 
-export function handoff(expiry, now) {
+// Only allow the two local Unlock names. Never take a shortcut URL from a link.
+export function unlockName(shortName) {
+  return shortName === true ? 'NyetPass' : 'NyetScroll Unlock';
+}
+
+export function handoff(expiry, now, shortName=false) {
   if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 3600000) return null;
   const iso = new Date(expiry).toISOString().replace('.000Z','Z');
-  return 'shortcuts://run-shortcut?name=NyetScroll%20Unlock&input=text&text=' + encodeURIComponent(iso);
+  return 'shortcuts://run-shortcut?name=' + encodeURIComponent(unlockName(shortName)) + '&input=text&text=' + encodeURIComponent(iso);
 }
 
 export function localDay(date) {

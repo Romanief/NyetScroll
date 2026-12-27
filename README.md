@@ -49,6 +49,15 @@ Already using Gate? For automatic return to Instagram, replace only **NyetScroll
 
 The signed Unlock checks the saved file result and checks expiry again after saving. Only then does it open Instagram. This triggers Gate, which should see the active pass and stop quietly. Unlock receives only a timestamp, so it opens Instagram even for challenges started outside Instagram. Free practice never calls Unlock.
 
+### If iOS says “Could not find the shortcut”
+
+This lookup happens before Unlock runs. Leave Gate, the automation and the pass file in place. In the Home Screen app open **Settings → Check for updates**, reload when offered and look for Build 10 or later.
+
+1. In Shortcuts, press and hold the green Unlock tile, choose **Rename**, and type **NyetPass** without spaces.
+2. In NyetScroll → **Settings → Unlock shortcut**, select **NyetPass**. It saves immediately on this device. The result screen also offers this under **Shortcut not found?**.
+3. Tap **Test name in Shortcuts**. [Apple’s editor link](https://support.apple.com/en-gb/guide/shortcuts/apda283236d7/ios) should open the green shortcut for editing without running it. Check the last Open App action targets Instagram. Close the editor and return to NyetScroll.
+4. Retry a valid pass or earn another. The final correct answer and the retry button both use the selected name. Changing names never extends a pass. If you reinstall the original download, set the app and tile to the same name again.
+
 ## Manual setup
 
 The English action names may vary with your iOS version and language. Start with one app. The two shortcuts are created on the phone and require no Mac, developer membership, or third-party utilities.
@@ -115,7 +124,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 
 ## How the handoff works
 
-[Apple documents text input via a Shortcuts URL](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios). On the last correct answer the app computes a UTC expiry rounded down to seconds. In the same tap handler the app invokes `shortcuts://run-shortcut?name=NyetScroll%20Unlock&input=text&text=<encoded-ISO-time>`. The link carries no quiz history. A retry sends the same time and expires at the boundary. Device prompts and app switching consume part of the window. A new completed challenge replaces the previous pass when sent. Time does not stack.
+[Apple documents text input via a Shortcuts URL](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios). On the last correct answer the app computes a UTC expiry rounded down to seconds. In the same tap handler the app invokes `shortcuts://run-shortcut?name=NyetScroll%20Unlock&input=text&text=<encoded-ISO-time>` by default. The short name substitutes only `NyetPass` for `NyetScroll%20Unlock`. The link carries no quiz history. A retry sends the same time and expires at the boundary. Device prompts and app switching consume part of the window. A new completed challenge replaces the previous pass when sent. Time does not stack.
 
 Shortcuts is the authority for access. The app records earned minutes, not saved passes or observed screen time. It cannot confirm file writes, close another app, use Screen Time, or interrupt an already-open session. This is a self-imposed redirect and can be bypassed. The file and URL are editable. Device clock changes affect expiry.
 
@@ -143,10 +152,10 @@ python -m http.server 3000 --directory docs
 
 | Check | Result |
 | --- | --- |
-| Node learning and pass tests | 15 passed. Includes spaced reviews, 3,600 simulated selections, shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
-| Cached Build 5 → Build 9 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
+| Node learning and pass tests | 16 passed. Includes shortcut name selection, spaced reviews, 3,600 simulated selections, shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
+| Cached Build 5 → Build 10 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
-| Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, link payload, persistence and expired link. Live Chromium also used simulated offline mode |
+| Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, both shortcut names, editor link, persistence and expired link. Live Chromium also used simulated offline mode |
 | Shortcut simulation | 5 passed. Includes the Instagram return, failed saves, expiry during a permission delay, immediate Gate recheck, app-only redirect and legacy settings input bounds |
 | Real iPhone | Original Gate and Unlock reported working. The Home Screen launch and automatic Instagram return require an iPhone test |
 

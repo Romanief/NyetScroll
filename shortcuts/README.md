@@ -9,6 +9,8 @@ The signed copies in docs/shortcuts were signed via Cherri Playground and HubSig
 
 ## Existing installations
 
+**Could not find the shortcut.** The app defaults to **NyetScroll Unlock**. If the green tile is present but iOS cannot find it, rename it to **NyetPass** and select **NyetPass** under **Settings → Unlock shortcut** in Build 10 or later. Tap **Test name in Shortcuts** to open its editor without running the workflow. Gate and the saved folder do not change.
+
 **Return to Instagram.** Download the updated Unlock above and choose **Replace** when prompted. Keep the exact name **NyetScroll Unlock**. Reselect the same folder as Gate in **Save File**. Keep the existing automation. The installed shortcut cannot update itself. Unlock now checks that Save File returned a file and that the pass is still active, then opens Instagram without a success dialog. The destination is fixed even when a different app triggered Gate. To change it, edit **Open App** in Unlock.
 
 **If Gate still opens Safari**, edit NyetScroll Gate. Set the last **Open URLs** action to `webapp://romanief.github.io/NyetScroll/`. Keep your current automation, folder and Unlock. This unofficial launch scheme needs testing on your iPhone. See [the launch test and fallback](../README.md#switch-an-existing-gate-to-the-installed-app). The legacy Settings shortcut was for forwarding preferences to a browser. The app now saves settings locally and never calls it.

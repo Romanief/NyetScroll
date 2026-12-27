@@ -69,7 +69,7 @@ def check(engine, browser, target):
     assert '1 correct answer for 1 minute' in page.locator('.hero p').inner_text()
     page.locator('#settings').tap()
     page.locator('#check-update').wait_for(timeout=4000)
-    assert 'Build 9' in page.locator('main').inner_text(),page.locator('main').inner_text()
+    assert 'Build 10' in page.locator('main').inner_text(),page.locator('main').inner_text()
     page.locator('#brand').tap()
     solve(page)
     page.wait_for_url('**/#native-navigation')

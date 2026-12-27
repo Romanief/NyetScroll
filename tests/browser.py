@@ -69,7 +69,7 @@ def check(browser):
     tap('#brand')
     tap('#settings')
     page.wait_for_function("document.querySelector('#offline')?.textContent === 'Ready offline'")
-    assert 'Build 9' in page.locator('main').inner_text()
+    assert 'Build 10' in page.locator('main').inner_text()
     tap('#check-update')
     page.wait_for_function("document.querySelector('#update-status').textContent === 'Update check complete.'")
     assert not page.locator('#update').is_visible()
@@ -104,7 +104,7 @@ def check(browser):
     for field in ['goal','minutes']:
         page.locator('[name='+field+']').fill('1')
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})")
-    tap('details summary')
+    page.get_by_text('Copy settings to another device').tap()
     tap('#copy')
     preset=page.evaluate('window.copied')
     assert preset==url+'settings.html#settings=1,1'
@@ -142,6 +142,27 @@ def check(browser):
         gate.screenshot(path=os.path.join(os.environ['NYET_CAPTURE'],engine+'-unlock.png'),full_page=True)
     stamp=parse_qs(urlsplit(unlock.get_attribute('href')).query)['text'][0]
     assert gate.evaluate('iso=>Math.abs(Date.parse(iso)-Date.now()-60000)<5000',stamp)
+    # A renamed shortcut must work from both the existing pass and the next answer.
+    gate.locator('.shortcut-picker summary').tap()
+    assert gate.locator('#check-name').get_attribute('href')=='shortcuts://open-shortcut?name=NyetScroll%20Unlock'
+    gate.locator('[data-name=short]').tap()
+    assert gate.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert gate.evaluate('unlocks.length')==1
+    short_href=unlock.get_attribute('href')
+    assert short_href==gate.evaluate('unlocks[0].url').replace('NyetScroll%20Unlock','NyetPass')
+    gate.locator('#check-name').tap()
+    assert gate.evaluate('unlocks[1]')==dict(url='shortcuts://open-shortcut?name=NyetPass',active=True,trusted=True)
+    unlock.tap()
+    assert gate.evaluate('unlocks[2].url')==short_href
+    gate.reload()
+    gate.locator('#settings').tap()
+    gate.locator('.shortcut-picker summary').tap()
+    assert gate.locator('[data-name=short]').get_attribute('aria-pressed')=='true'
+    gate.locator('[data-name=full]').tap()
+    assert gate.locator('#check-name').get_attribute('href').endswith('=NyetScroll%20Unlock')
+    gate.locator('[data-name=short]').tap()
+    gate.locator('form button').tap()
+    assert gate.evaluate("JSON.parse(localStorage.getItem('nyetscroll.v1')).wins")==1
     # Old installations enabled a Safari relay. Saving now stays in the app.
     installed=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     installed.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
@@ -196,6 +217,13 @@ def check(browser):
     assert gate.evaluate("JSON.parse(localStorage.getItem('nyetscroll.v1')).correct")==1
     gate.locator('[data-action=learning]').tap()
     assert gate.locator('#entries summary').count()==2
+    gate.locator('#brand').tap()
+    gate.locator('[data-action=challenge]').tap()
+    for _ in range(2):
+        gate.locator('.answer').filter(has_text=answers[gate.locator('.prompt h1').inner_text()]).tap()
+        if gate.locator('[data-action=next]').count(): gate.locator('[data-action=next]').tap()
+    gate.locator('#open-unlock').wait_for()
+    assert gate.evaluate('unlocks[0].url').startswith('shortcuts://run-shortcut?name=NyetPass&input=text&text=')
     second.close()
     assert page.evaluate('!!navigator.serviceWorker.controller')
     # Physically stop the origin. Playwright's WebKit offline emulation

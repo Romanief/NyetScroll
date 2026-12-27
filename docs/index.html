@@ -9,7 +9,7 @@
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
-<link rel="stylesheet" href="./style.css?build=9">
+<link rel="stylesheet" href="./style.css?build=10">
 <title>NyetScroll</title>
 </head>
 <body>
@@ -63,10 +63,11 @@
 <h2>Troubleshooting</h2>
 <div class="surface">
 <details><summary>Loop or unexpected redirect</summary><p>Disable the automation first. Check for duplicate automations and remove browser, Shortcuts and NyetScroll triggers. Confirm both shortcuts use the same local file, not until 2.txt. Verify Overwrite is on, the parsed time is correct, and Stop This Shortcut is inside the future-date If. A pass starts at the last right answer.</p></details>
+<details><summary>Could not find the shortcut</summary><p>iOS couldn’t match the name. Keep the existing file and Gate. Long-press the green Unlock tile in Shortcuts → Rename → <b>NyetPass</b>. In NyetScroll → Settings → Unlock shortcut, select <b>NyetPass</b> and tap <b>Test name in Shortcuts</b>. The editor should open. If the pass expired, finish a new challenge. To undo, set both names back to <b>NyetScroll Unlock</b>.</p></details>
 <details><summary>Nothing happens or access denied</summary><p>Check Run Immediately and the exact shortcut name. If Unlock still says “Pass saved”, replace it in step 2. If its Open App action is blank, select Instagram. Retry the link from Home while the pass is valid. Run Gate manually and grant file permissions. If permissions expired, reselect the local folder in both shortcuts or use shortcut Details → Privacy → Reset Privacy if available, then authorize again. If the file is missing, complete step 2 again.</p></details>
 <details><summary>Wrong date or no parsed date</summary><p>Check Settings → General → Date &amp; Time → Set Automatically. Confirm until.txt contains only the ISO timestamp. Check that the Date action reads the matched timestamp. If import fails, use the <a href="https://github.com/Romanief/NyetScroll#manual-setup">manual setup guide</a>. Verify the local end time again before enabling automation. Don’t replace the expiry with Current Date plus minutes, which would extend a replayed pass.</p></details>
 <details><summary>Browser opens or progress differs</summary><p>Check the automation points to your edited Gate. Remove any extra Open URLs actions using https. Browser history stays in the browser. Keep the original Home Screen icon to preserve its history.</p></details>
 </div>
 </template>
-<script type="module" src="./app.js?build=9"></script>
+<script type="module" src="./app.js?build=10"></script>
 </body></html>

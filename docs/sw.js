@@ -1,5 +1,5 @@
 // Increment with the matching build in app.js on each shell update.
-const build = '9';
+const build = '10';
 const prefix = 'nyetscroll-shell-';
 const current = prefix + build;
 const files = ['./','index.html','settings.html','app.js','engine.js','learning.js','questions.json','style.css',

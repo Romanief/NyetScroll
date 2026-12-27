@@ -47,3 +47,10 @@ test('invalid preferences fall back and days roll over locally',()=>{
   assert.deepEqual(settings({goal:0,minutes:99}),{goal:3,minutes:5});
   assert.notEqual(localDay(new Date(2026,1,1,23,59)),localDay(new Date(2026,1,2)));
 });
+
+test('short name changes only the target and never the pass or its lifetime',()=>{
+  const t=now+60000;
+  assert.equal(handoff(t,now,true),handoff(t,now).replace('NyetScroll%20Unlock','NyetPass'));
+  assert.equal(handoff(t,t,true),null);
+  assert.equal(handoff(t,now,'Other shortcut'),handoff(t,now));
+});

@@ -1,5 +1,5 @@
-import {recordAnswer,learningSummary,plain} from './learning.js?build=9';
-import {settings, shuffle, start, answer, advance, handoff, localDay} from './engine.js?build=9';
+import {recordAnswer,learningSummary,plain} from './learning.js?build=10';
+import {settings, shuffle, start, answer, advance, handoff, unlockName, localDay} from './engine.js?build=10';
 
 const paths = {
   gear:'<path d="M10 2h4l.7 2.4 2 .9 2.3-1.1 2.8 3-1.2 2.1.8 2.1 1.1.4v2l-2.1.7-.9 2 1 2.1-2.8 2.7-2.1-1.1-2.1.8-.5 1.5H10L9.3 20l-2-.9L5 20.2l-2.8-3 1.2-2.1-.8-2.1-1.1-.4v-2l2.1-.7.9-2-1-2.1 2.8-2.7 2.1 1.1L10 3Z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -16,7 +16,7 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const badge = (name,color) => `<span class="icon ${color}">${icon(name)}</span>`;
 const main = document.querySelector('main');
 const key = 'nyetscroll.v1';
-const build = '9';
+const build = '10';
 let deck, round, state, page;
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const contextName = standalone ? 'Home Screen app' : 'Browser';
@@ -28,7 +28,7 @@ function read() {
   try { data = JSON.parse(localStorage.getItem(key)); } catch { warn(); }
   const today = localDay(new Date());
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
-  return {config:settings(data?.config), day:today, expiry:count(data?.expiry),
+  return {config:settings(data?.config), shortName:data?.shortName===true, day:today, expiry:count(data?.expiry),
     steps:Array.isArray(data?.steps) ? data.steps.map(Boolean) : [],
     correct:data?.day === today ? count(data.correct) : 0,
     wins:data?.day === today ? count(data.wins) : 0,
@@ -145,7 +145,7 @@ function learning() {
 
 function home(saved=false) {
   const {goal,minutes} = state.config;
-  const valid = handoff(state.expiry,Date.now());
+  const valid = passLink(state.expiry);
   render('home',`${saved?'<p role="status" class="saved">Settings saved · '+contextName+'</p>':''}<section class="hero">
     <div class="scene"></div>
     <div class="label">${icon('lock')} Scroll challenge</div>
@@ -219,7 +219,7 @@ function respond(event,choice,options) {
     // Let the user's actual tap follow the link. Keep it attached until
     // WebKit performs the default navigation, then show the manual fallback.
     const expiry=round.expiry;
-    const url=handoff(expiry,Date.now());
+    const url=passLink(expiry);
     if (url) event.currentTarget.href=url;
     else event.preventDefault();
     setTimeout(()=>{
@@ -243,23 +243,67 @@ function respond(event,choice,options) {
   result.querySelector('button').focus({preventScroll:true});
   result.scrollIntoView({block:'nearest'});
 }
+function passLink(expiry) {
+  return handoff(expiry,Date.now(),state.shortName);
+}
+function shortcutPicker(label) {
+  return `<details class="shortcut-picker"><summary>${label}</summary>
+    <p>If iOS can’t find Unlock, press and hold the green Unlock tile in Shortcuts. Tap <b>Rename</b>, enter <b>NyetPass</b> with no spaces, then select that name here. Keep Gate unchanged.</p>
+    <div class="switch" role="group" aria-label="Unlock shortcut name">
+      <button data-name="full">${unlockName(false)}</button>
+      <button data-name="short">${unlockName(true)}</button>
+    </div>
+    <small role="status"></small>
+    <a class="secondary" id="check-name">Test name in Shortcuts ${icon('arrow')}</a>
+    <small>This should open the green shortcut’s editor. It won’t run the shortcut or change your pass.</small>
+  </details>`;
+}
+function bindShortcutPicker(expiry) {
+  const picker=main.querySelector('.shortcut-picker');
+  const buttons=picker.querySelectorAll('[data-name]');
+  const check=picker.querySelector('#check-name');
+  function sync() {
+    const name=unlockName(state.shortName);
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed',String(button.textContent===name));
+    }
+    check.href='shortcuts://open-shortcut?name='+encodeURIComponent(name);
+    picker.querySelector('[role=status]').textContent='Using '+name+' on this device.';
+  }
+  for (const button of buttons) button.onclick=()=>{
+    state.shortName=button.dataset.name==='short';
+    save();
+    sync();
+    const retry=main.querySelector('#open-unlock');
+    if (retry) {
+      const url=passLink(expiry);
+      if (url) retry.href=url;
+      else finish(expiry);
+    }
+  };
+  sync();
+}
 function finish(expiry, question, stats) {
-  const url=handoff(expiry,Date.now());
+  const url=passLink(expiry);
   const time=new Date(expiry).toLocaleTimeString();
   render('finish',`<div class="panel">${back}<section class="surface center">
     <img src="icon-180.png" alt=""><h1>${url?'Time earned!':'Time expired'}</h1>
     ${url?`<p>${question?'<b>'+round.score+' / '+round.goal+' correct · '+round.minutes+' min earned</b><br>':''}Pass ends at <b>${time}</b></p>
-    <a class="primary" href="${url}">Open Unlock ${icon('arrow')}</a>
+    <a class="primary" id="open-unlock" href="${url}">Open Unlock ${icon('arrow')}</a>
     <p>Unlock saves your pass and opens Instagram. If Shortcuts didn’t open, tap <b>Open Unlock</b>.</p>
+    ${shortcutPicker("Shortcut not found?")}
     ${question?`<div class="feedback good"><b>The bear approves.</b>
       <p><span lang="ru">${question.ru}</span> · ${question.options[0]}</p><p>${question.note}</p><small class="record">${attemptLine(stats)}</small></div>`:''}
     <small>Retrying won’t extend your time.</small>`:
-    '<p>Another round? The bear is waiting.</p><button class="primary" data-action="challenge">Start challenge</button>'}
+    `<p>Another round? The bear is waiting.</p><button class="primary" data-action="challenge">Start challenge</button>${shortcutPicker("Shortcut not found?")}`}
     <button class="secondary" data-action="guide">Shortcuts setup</button>
     </section></div>`);
-  const link=main.querySelector('a[href^="shortcuts://"]');
+  const link=main.querySelector('#open-unlock');
+  bindShortcutPicker(expiry);
   if (link) link.onclick=e=>{
-    if (!handoff(expiry,Date.now())) {e.preventDefault();finish(expiry);}
+    const target=passLink(expiry);
+    if (target) link.href=target;
+    else {e.preventDefault();finish(expiry);}
   };
 }
 function next() {
@@ -281,6 +325,7 @@ function preferences(config=state.config) {
     <label class="line">Minutes per unlock<input required type="number" inputmode="numeric" min="1" max="60" value="${config.minutes}" name="minutes"></label>
     <small>1–20 answers · 1–60 minutes. Changes apply to the next round.</small>
     <button class="primary">Save settings</button></form>
+    ${shortcutPicker("Unlock shortcut")}
     <details><summary>Copy settings to another device</summary>
     <small>This optional link includes only the two numbers above.</small>
     <button class="secondary" id="copy">Copy settings link</button>
@@ -288,6 +333,7 @@ function preferences(config=state.config) {
     <button class="secondary" data-action="guide">Shortcuts setup →</button>
     <div><button class="secondary" id="check-update">Check for updates</button>
     <small role="status" id="update-status"></small></div></div>`);
+  bindShortcutPicker();
   main.querySelector('#check-update').onclick=()=>checkUpdate(true);
   navigator.serviceWorker?.ready.then(()=> {
     const status=document.querySelector('#offline');
@@ -341,7 +387,7 @@ document.addEventListener('visibilitychange',()=>{
   if (document.hidden) return;
   state=read();
   if (page==='home') home();
-  if (page==='finish' && (!handoff(state.expiry,Date.now()) || state.expiry!==round?.expiry)) {
+  if (page==='finish' && (!passLink(state.expiry) || state.expiry!==round?.expiry)) {
     finish(state.expiry);
   }
 });
@@ -402,7 +448,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 try {
-  const response=await fetch('./questions.json?build=9');
+  const response=await fetch('./questions.json?build=10');
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
 function openPreset() {
