@@ -105,35 +105,29 @@ def check(browser):
     assert unlock.evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
     stamp=parse_qs(urlsplit(unlock.get_attribute('href')).query)['text'][0]
     assert gate.evaluate('iso=>Math.abs(Date.parse(iso)-Date.now()-60000)<5000',stamp)
-    # Simulate the installed app in a third isolated profile. Intercept
-    # native navigation at the handoff so Linux doesn't launch Shortcuts.
+    # Old installations enabled a Safari relay. Saving now stays in the app.
     installed=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     installed.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
     app=installed.new_page()
-    # Read the deployed module via the browser's network configuration.
-    script=page.evaluate("fetch('./app.js').then(response=>response.text())")
-    assert 'location.assign(link);' in script
-    script=script.replace('location.assign(link);','window.handoffURL=link;')
-    app.route('**/app.js',lambda route:route.fulfill(content_type='application/javascript',body=script))
     app.goto(url)
+    app.evaluate('''localStorage.setItem('nyetscroll.v1', JSON.stringify({
+        config:{goal:1,minutes:1},sendToGate:true
+    }))''')
+    app.reload()
     app.locator('#settings').tap()
-    assert app.locator('[name=relay]').is_checked()
+    assert app.locator('[name=relay]').count()==0
+    assert app.locator('[name=goal]').input_value()=='1'
     app.locator('[name=goal]').fill('2')
     app.locator('[name=minutes]').fill('7')
     app.locator('form button').tap()
-    sent=urlsplit(app.evaluate('window.handoffURL'))
-    assert sent.scheme=='shortcuts' and sent.netloc=='run-shortcut'
-    params=parse_qs(sent.query)
-    assert params==dict(name=['NyetScroll Settings'],input=['text'],text=['2-7'])
+    assert 'Home Screen app' in app.locator('.saved').inner_text()
+    assert app.url==url and len(installed.pages)==1
+    assert app.evaluate("JSON.parse(localStorage.getItem('nyetscroll.v1')).sendToGate===undefined")
+    app.reload()
     assert '2 correct answers for 7 minutes' in app.locator('.hero p').inner_text()
-    app.locator('#settings').tap()
-    app.locator('[name=relay]').uncheck()
-    app.evaluate('window.handoffURL=null')
-    app.locator('form button').tap()
-    assert app.evaluate('window.handoffURL') is None
     installed.close()
-    # The signed workflow's URL template and bounds are tested in shortcuts.py.
-    gate.goto(url+'settings.html#apply='+params['text'][0],wait_until='commit')
+    # Previously issued manual settings links still work.
+    gate.goto(url+'settings.html#apply=2-7',wait_until='commit')
     gate.wait_for_selector('.saved')
     assert '#' not in gate.url
     gate.goto(url)

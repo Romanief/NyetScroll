@@ -27,7 +27,7 @@ function read() {
   try { data = JSON.parse(localStorage.getItem(key)); } catch { warn(); }
   const today = localDay(new Date());
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
-  return {config:settings(data?.config), sendToGate:data?.sendToGate!==false, day:today, expiry:count(data?.expiry),
+  return {config:settings(data?.config), day:today, expiry:count(data?.expiry),
     steps:Array.isArray(data?.steps) ? data.steps.map(Boolean) : [],
     correct:data?.day === today ? count(data.correct) : 0,
     wins:data?.day === today ? count(data.wins) : 0,
@@ -243,9 +243,6 @@ function next() {
   advance(round);
   ask();
 }
-function settingsShortcut({goal,minutes}) {
-  return 'shortcuts://run-shortcut?name=NyetScroll%20Settings&input=text&text='+goal+'-'+minutes;
-}
 function preferences(config=state.config) {
   render('settings',`<div class="panel">${back}<h1>Settings</h1>
     <p><b>${contextName}</b> · <span id="offline">Offline cache unconfirmed</span></p>
@@ -254,11 +251,9 @@ function preferences(config=state.config) {
     <label class="line">Correct answers per round<input required type="number" inputmode="numeric" min="1" max="20" value="${config.goal}" name="goal"></label>
     <label class="line">Minutes per unlock<input required type="number" inputmode="numeric" min="1" max="60" value="${config.minutes}" name="minutes"></label>
     <small>1–20 answers · 1–60 minutes. Changes apply to the next round.</small>
-    ${standalone?`<label class="sync"><input name="relay" type="checkbox" ${state.sendToGate?'checked':''}> Also save for Gate</label>
-    <small>Install <a href="./shortcuts/NyetScroll%20Settings.shortcut" download>NyetScroll Settings</a> once. Saving opens Shortcuts and your default browser to apply these two numbers.</small>`:''}
     <button class="primary">Save settings</button></form>
-    <details><summary>Other ways to use these settings</summary>
-    <small>When you use the Home Screen app, enable “Also save for Gate” to send settings to your default browser. If you use another browser, copy the link instead.</small>
+    <details><summary>Copy settings to another device</summary>
+    <small>This optional link includes only the two numbers above.</small>
     <button class="secondary" id="copy">Copy settings link</button>
     <small id="copied" role="status">Open this link in another browser to review and save these two values there. Your progress stays here.</small></details>
     <button class="secondary" data-action="guide">Shortcuts setup →</button></div>`);
@@ -271,11 +266,7 @@ function preferences(config=state.config) {
   form.onsubmit=e=>{
     e.preventDefault();
     state.config=selection();
-    if (standalone) state.sendToGate=form.elements.relay.checked;
-    const send=standalone && state.sendToGate;
-    const link=settingsShortcut(state.config);
     home(save());
-    if (send) location.assign(link);
   };
   main.querySelector('#copy').onclick=async()=>{
     if (!form.reportValidity()) return;
@@ -284,7 +275,7 @@ function preferences(config=state.config) {
     const status=main.querySelector('#copied');
     try {
       await navigator.clipboard.writeText(link);
-      status.textContent='Copied. Open in the browser Gate uses, then tap Save settings.';
+      status.textContent='Copied. Open on the other device, then tap Save settings.';
     } catch {
       status.textContent=link;
     }
@@ -331,7 +322,7 @@ try {
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
 function openPreset() {
-  // The Settings shortcut opens the same default browser as Gate. Consume
+  // Legacy Settings shortcut links may still be opened manually. Consume
   // only bounded numbers, never executable URLs or saved quiz results.
   const apply=/^#apply=([1-9]|1[0-9]|20)-([1-9]|[1-5][0-9]|60)$/.exec(location.hash);
   if (apply) {

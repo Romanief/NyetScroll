@@ -13,13 +13,15 @@ Milestone 1 is a test of the iPhone unlock loop. The app includes 20 original A1
 
 This installs a standalone PWA. It opens without Safari controls and uses iOS web technology. It is not a native binary or App Store download.
 
+## Switch an existing Gate to the installed app
+
+1. Open Shortcuts → NyetScroll Gate → •••. In the last **Open URLs** action replace the entire address with `webapp://romanief.github.io/NyetScroll/`. Keep the capitalization and final slash. Tap Done. Editing in place preserves the folder and Instagram automation. Published shortcut updates do not update copies on your phone automatically.
+2. With the pass expired, run Gate manually. Check that the bear opens and Settings says **Home Screen app**. Then test the Instagram automation. A valid pass should still leave Instagram open.
+3. This uses an [unofficial iOS launch scheme](https://community.glideapps.com/t/ios-26-beta-opening-an-installed-web-app-with-an-open-url-action/82464). Device support varies and another installed web app can open. If the test fails, replace the final action with **Open App → NyetScroll** if the picker lists it. Otherwise use **Go to Home Screen** and tap the bear manually. No browser fallback runs.
+
 ## Change settings from the Home Screen
 
-Install [NyetScroll Settings](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Settings.shortcut) once. In Files → Downloads, open the file, check the actions and tap Add Shortcut. Keep its exact name. No file permissions, automation edits or replacements of Unlock and Gate are needed for this shortcut.
-
-Open the bear icon → gear, set correct answers and minutes, leave **Also save for Gate** checked and tap **Save settings**. The Home Screen app saves locally first. Allow Shortcuts to open the default browser that Gate uses. Verify that the browser shows **Settings saved · Browser** and your numbers. No copying is needed. A cancelled handoff leaves browser settings unchanged. If you only use the Home Screen app, uncheck the option. Saving in a browser changes only that browser.
-
-Only the two numbers travel in the URL fragment. Existing passes and in-progress rounds keep their original values. The settings shortcut accepts 1–20 answers and 1–60 minutes. The dedicated apply link can change these preferences directly, so only open settings links you trust. For manual transfer, expand **Other ways to use these settings**. The [one-minute test preset](https://romanief.github.io/NyetScroll/settings.html#settings=1,1) still lets you review the values before saving.
+Open the bear icon → gear, set correct answers and minutes and tap **Save settings**. The app saves locally without calling the legacy NyetScroll Settings shortcut. If you see “Also save for Gate”, turn it off and reopen the app online to pick up the update. Keep the existing Home Screen installation to preserve its history. Existing passes and in-progress rounds keep their original values.
 
 ## My learning
 
@@ -27,11 +29,11 @@ On Home, tap **My learning** beside Today’s progress. Both practice and challe
 
 - **Phrases** shows attempts, right answers, misses and the last practice time. Expand an entry to review the explanation or practice just that phrase.
 - **Words** counts answered prompts containing each Russian word form, once per attempt. A correct phrase contributes to the correct count of each word in it. These are contextual encounters, not individual vocabulary tests. Search in Russian or English, with or without stress marks. **Missed before** includes items you have missed at least once.
-- Accuracy uses answered phrases as its denominator. The 20 prompts have 42 distinct word forms. History uses stable item IDs under `nyetscroll.answers.v1` in localStorage. The shortcut transfers no learning history. To see Gate's results, open My learning in the browser where you answer Gate's challenges.
+- Accuracy uses answered phrases as its denominator. The 20 prompts have 42 distinct word forms. History uses stable item IDs under `nyetscroll.answers.v1` in localStorage. The shortcut transfers no learning history. Browser-only answers remain in that browser. Using the bear for all new rounds keeps their history together.
 
 ## Configure Shortcuts
 
-Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
+Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut?v=home) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
 
 ## Manual setup
 
@@ -65,13 +67,12 @@ If [File] has any value
         Stop This Shortcut
     End If
 End If
-Open App  [NyetScroll]                    ← see alternatives below
+Open URLs  [webapp://romanief.github.io/NyetScroll/]
 ```
 
 - Turn off **Error If Not Found** if available. Leave both Otherwise sections empty. If a date field shows a calendar, hold it to select a variable. Select the output of **Get Dates from Input** explicitly, using its Date type. The right side must be **Current Date**, never a fixed time.
 - Run Gate manually and grant Files access. Compare the displayed local date and time with the end time on the quiz screen. If missing or wrong, stop here and check troubleshooting. Remove the temporary Show Result after verifying.
-- The final redirect belongs **after both End If blocks**. If NyetScroll is absent from the Open App picker, use **Go to Home Screen** and tap the bear manually. This keeps practice in the standalone app.
-- For automatic navigation when Open App is unavailable, use **URL** with `https://romanief.github.io/NyetScroll/` followed by **Open URLs**. This may open the default browser. Choose one context consistently to keep one learning history.
+- Place the final redirect **after both End If blocks**. Test it using the [installed app instructions](#switch-an-existing-gate-to-the-installed-app).
 
 ### C. Attach a trigger
 
@@ -83,7 +84,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 - [ ] A wrong answer leaves progress at zero. A correct answer reaches the one-answer test goal.
 - [ ] The user-tapped link opens Shortcuts from the Home Screen app. Files shows one updated timestamp. Gate parses the matching local time.
 - [ ] Reopen Instagram manually twice before expiry. Both launches should stay in Instagram. After the displayed time, leave Instagram and reopen it. The redirect should return.
-- [ ] Repeat in Airplane Mode once cached and authorized. If possible, try the URL handoff from Safari too. Report differences, iOS version and any error text.
+- [ ] Repeat in Airplane Mode once cached and authorized. Report differences, iOS version and any error text.
 - [ ] Restore 3 correct answers and 5 minutes. A wrong answer never erases earlier correct answers.
 
 ### Troubleshooting
@@ -93,7 +94,7 @@ In Shortcuts → Automation → + → App → Choose, select Instagram. Select *
 | Redirect loop | Disable the automation first. Remove duplicate triggers. Check the folder, overwriting, date conversion and position of Stop This Shortcut. Never have Gate open Instagram itself. |
 | No redirect | Confirm Is Opened and Run Immediately. Run Gate manually. Test the final action alone. A missing file may abort the shortcut on some iOS versions. Repeat A to create it. |
 | Denied or expired permissions | Reselect both folder references. Run a challenge and Gate again. In shortcut Details → Privacy use Reset Privacy if available, then grant access again. |
-| Link fails | Confirm the exact shortcut name and allow opening Shortcuts. Retry from Home while valid. Test a new challenge from Safari to isolate standalone handling. |
+| Link fails | Confirm the exact shortcut name and allow opening Shortcuts. Retry from Home while valid. Confirm Settings says Home Screen app. |
 | Incorrect date | Check automatic device time and that the file contains only one UTC timestamp. Try using the Text variable converted to Date directly. Verify local time before enabling automation. |
 | Offline failure | Load from the bear icon online and wait for Ready offline there. The browser cache may be independent. Keep the folder under On My iPhone. |
 
@@ -130,8 +131,8 @@ python -m http.server 3000 --directory docs
 | Node learning and pass tests | 8 passed. Includes shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
 | Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, link payload, persistence and expired link. Live Chromium also used simulated offline mode |
-| Shortcut simulation | 3 passed. Includes settings input bounds, the browser URL, pass writes and redirects |
-| Real iPhone | Gate and Unlock reported working. Settings handoff and permission prompts need device verification |
+| Shortcut simulation | 4 passed. Includes legacy settings input bounds, app-only redirect, pass writes and expiry |
+| Real iPhone | Original Gate and Unlock reported working. The new webapp launch requires an iPhone test |
 
 WebKit's simulated offline navigation returned an internal error. The local test therefore removes the HTTP origin entirely. The live WebKit test keeps network access. Neither engine runs iOS Shortcuts.
 

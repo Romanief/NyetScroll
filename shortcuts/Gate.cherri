@@ -22,4 +22,4 @@ if @passFile {
         }
     }
 }
-openURL("https://romanief.github.io/NyetScroll/")
+openURL("webapp://romanief.github.io/NyetScroll/")

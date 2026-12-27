@@ -99,7 +99,12 @@ class WorkflowTests(unittest.TestCase):
             expiry=now+dt.timedelta(minutes=minutes)
             for t in (now,now+dt.timedelta(seconds=2),expiry-dt.timedelta(seconds=1)):
                 self.assertEqual(run('Gate',files,t),'stop')
-            self.assertEqual(run('Gate',files,expiry),'https://romanief.github.io/NyetScroll/')
+            self.assertEqual(run('Gate',files,expiry),'webapp://romanief.github.io/NyetScroll/')
+    def test_app_only(self):
+        actions=load('Gate')
+        self.assertEqual(actions[-1]['WFWorkflowActionIdentifier'],'is.workflow.actions.openurl')
+        self.assertNotIn('https://',str(actions))
+        self.assertEqual(run('Gate',{},now),'webapp://romanief.github.io/NyetScroll/')
     def test_settings(self):
         for pair in ('1-1','3-5','20-60','15-47'):
             self.assertEqual(run('Settings',{},now,pair),
@@ -113,5 +118,5 @@ class WorkflowTests(unittest.TestCase):
             run('Unlock',files,now,stamp)
             self.assertFalse(files)
             if stamp: files['until.txt']=stamp
-            self.assertEqual(run('Gate',files,now),'https://romanief.github.io/NyetScroll/')
+            self.assertEqual(run('Gate',files,now),'webapp://romanief.github.io/NyetScroll/')
 if __name__=='__main__': unittest.main()
