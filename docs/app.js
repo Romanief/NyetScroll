@@ -16,6 +16,8 @@ const badge = (name,color) => `<span class="icon ${color}">${icon(name)}</span>`
 const main = document.querySelector('main');
 const key = 'nyetscroll.v1';
 let deck, round, state, page;
+const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const contextName = standalone ? 'Home Screen app' : 'Browser';
 function warn() {
   document.querySelector('#warning').textContent = 'Local storage unavailable. Changes may be lost when you close the app.';
 }
@@ -31,7 +33,7 @@ function read() {
     minutes:data?.day === today ? count(data.minutes) : 0};
 }
 function save() {
-  try { localStorage.setItem(key,JSON.stringify(state)); } catch { warn(); }
+  try { localStorage.setItem(key,JSON.stringify(state)); return true; } catch { warn(); return false; }
 }
 function render(name, html) {
   page=name;
@@ -46,10 +48,10 @@ function tile(action,name,color,title,info) {
   return `<button class="tile" data-action="${action}">${badge(name,color)}<span><b>${title}</b><small>${info}</small></span>${icon('next')}</button>`;
 }
 const back = `<button class="back" data-action="home">${icon('arrow')} Home</button>`;
-function home() {
+function home(saved=false) {
   const {goal,minutes} = state.config;
   const valid = handoff(state.expiry,Date.now());
-  render('home',`<section class="hero">
+  render('home',`${saved?'<p role="status" class="saved">Settings saved · '+contextName+'</p>':''}<section class="hero">
     <div class="scene"></div>
     <div class="label">${icon('lock')} Scroll challenge</div>
     <h1>Nyet. <span>Russian first.</span></h1>
@@ -57,7 +59,7 @@ function home() {
     <img class="bear" src="bear.svg" alt="A grumpy bear in a red hat with arms folded">
     <button class="primary" data-action="challenge">Start challenge ${icon('arrow')}</button>
     </section>
-    ${valid?'<button class="secondary" data-action="retry">Retry last Shortcuts handoff →</button>':''}
+    ${valid?'<button class="secondary" data-action="retry">Open Unlock again →</button>':''}
     <h2>Today’s progress</h2>
     <section class="stats surface">
       ${stat('check','green',state.correct,'Correct answers')}
@@ -107,8 +109,9 @@ function respond(choice,options) {
     state.minutes+=round.minutes;
   }
   save();
-  progress();
   const q=round.queue[0];
+  if (round.expiry) return finish(round.expiry, q);
+  progress();
   main.querySelectorAll('.answer').forEach((button,i)=>{
     button.disabled=true;
     if (options[i]===q.options[0]) button.classList.add('good');
@@ -118,18 +121,21 @@ function respond(choice,options) {
   result.innerHTML=`<div class="feedback ${round.correct?'good':'bad'}">
     <img src="icon-180.png" alt=""><b>${round.correct?'The bear approves.':'Not quite. '+q.options[0]}</b>
     <p>${q.note}</p></div>
-    <button class="primary" data-action="next">${round.expiry?'Claim scrolling time':round.score===round.goal?'Finish practice':'Continue'} ${icon('arrow')}</button>`;
+    <button class="primary" data-action="next">${round.score===round.goal?'Finish practice':'Continue'} ${icon('arrow')}</button>`;
   result.querySelector('button').focus({preventScroll:true});
   result.scrollIntoView({block:'nearest'});
 }
-function finish(expiry) {
+function finish(expiry, question) {
   const url=handoff(expiry,Date.now());
   const time=new Date(expiry).toLocaleTimeString();
   render('finish',`<div class="panel">${back}<section class="surface center">
     <img src="icon-180.png" alt=""><h1>${url?'Time earned!':'Time expired'}</h1>
-    ${url?`<p>Send your pass to Shortcuts, then reopen your app. This pass ends at <b>${time}</b> on your phone.</p>
-    <a class="primary" href="${url}">Run NyetScroll Unlock ${icon('arrow')}</a>
-    <p><small>The clock started on your last correct answer. Retrying won’t extend it. Only Shortcuts can confirm the save.</small></p>`:
+    ${url?`<p>${question?'<b>'+round.score+' / '+round.goal+' correct · '+round.minutes+' min earned</b><br>':''}Pass ends at <b>${time}</b></p>
+    <a class="primary" href="${url}">Open Unlock ${icon('arrow')}</a>
+    <p>Allow NyetScroll Unlock to save the pass, then reopen your app.</p>
+    ${question?`<div class="feedback good"><b>The bear approves.</b>
+      <p><span lang="ru">${question.ru}</span> · ${question.options[0]}</p><p>${question.note}</p></div>`:''}
+    <small>Retrying won’t extend your time.</small>`:
     '<p>Another round? The bear is waiting.</p><button class="primary" data-action="challenge">Start challenge</button>'}
     <button class="secondary" data-action="guide">Shortcuts setup</button>
     </section></div>`);
@@ -139,35 +145,49 @@ function finish(expiry) {
   };
 }
 function next() {
-  if (round.expiry) return finish(round.expiry);
   if (round.score===round.goal) {
     render('practiceDone',`<div class="panel">${back}<div class="surface center"><h1>Молоде́ц!</h1>
       <p>${round.score} correct in ${round.tries} attempts. Practice doesn’t earn scrolling time.</p>
-      <button class="primary" data-action="practice">Practice again</button></div></div>`);
+      <button class="primary" data-action="challenge">Start unlock challenge</button><button class="secondary" data-action="practice">Practice again</button></div></div>`);
     return;
   }
   advance(round);
   ask();
 }
-function preferences() {
+function preferences(config=state.config) {
   render('settings',`<div class="panel">${back}<h1>Settings</h1>
+    <p><b>${contextName}</b> · <span id="offline">Offline cache unconfirmed</span></p>
+    <small>${standalone?'Gate opens your browser by default. Copy the settings link below and open it in that browser to use the same values.':'Gate uses the settings saved here when it opens this browser. The Home Screen app keeps a separate copy.'}</small>
     <form class="surface">
-    <label class="line">Correct answers per round<input required type="number" inputmode="numeric" min="1" max="20" value="${state.config.goal}" name="goal"></label>
-    <label class="line">Minutes per unlock<input required type="number" inputmode="numeric" min="1" max="60" value="${state.config.minutes}" name="minutes"></label>
+    <label class="line">Correct answers per round<input required type="number" inputmode="numeric" min="1" max="20" value="${config.goal}" name="goal"></label>
+    <label class="line">Minutes per unlock<input required type="number" inputmode="numeric" min="1" max="60" value="${config.minutes}" name="minutes"></label>
     <small>1–20 answers · 1–60 minutes. Changes apply to the next round.</small>
     <button class="primary">Save settings</button></form>
-    <p>${navigator.standalone || matchMedia('(display-mode: standalone)').matches?'Home Screen app':'Browser'} · <span id="offline">Offline cache unconfirmed</span></p>
-    <small>Progress stays here on this device. Safari and the Home Screen app can have separate histories.</small>
+    <button class="secondary" id="copy">Copy settings link</button>
+    <small id="copied" role="status">Open this link in another browser to review and save these two values there. Your progress stays here.</small>
     <button class="secondary" data-action="guide">Shortcuts setup →</button></div>`);
   navigator.serviceWorker?.ready.then(()=> {
     const status=document.querySelector('#offline');
     if (status) status.textContent='Ready offline';
   });
-  main.querySelector('form').onsubmit=e=>{
+  const form=main.querySelector('form');
+  const selection=()=>settings({goal:form.elements.goal.valueAsNumber,minutes:form.elements.minutes.valueAsNumber});
+  form.onsubmit=e=>{
     e.preventDefault();
-    const fields=e.target.elements;
-    state.config=settings({goal:fields.goal.valueAsNumber,minutes:fields.minutes.valueAsNumber});
-    save();home();
+    state.config=selection();
+    home(save());
+  };
+  main.querySelector('#copy').onclick=async()=>{
+    if (!form.reportValidity()) return;
+    const {goal,minutes}=selection();
+    const link=new URL('settings.html#settings='+goal+','+minutes, location.href).href;
+    const status=main.querySelector('#copied');
+    try {
+      await navigator.clipboard.writeText(link);
+      status.textContent='Copied. Open in the browser Gate uses, then tap Save settings.';
+    } catch {
+      status.textContent=link;
+    }
   };
 }
 function guide() {
@@ -190,9 +210,9 @@ main.addEventListener('click',e=>{
   const action=e.target.closest('[data-action]')?.dataset.action;
   if (action) actions[action]();
 });
-document.querySelector('#brand').onclick=home;
+document.querySelector('#brand').onclick=()=>home();
 document.querySelector('#settings').innerHTML=icon('gear');
-document.querySelector('#settings').onclick=preferences;
+document.querySelector('#settings').onclick=()=>preferences();
 state=read();
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) return;
@@ -210,4 +230,12 @@ try {
   const response=await fetch('./questions.json');
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
-if (!page) home();
+function openPreset() {
+  const match=/^#settings=([1-9]\d?),([1-9]\d?)$/.exec(location.hash);
+  if (!match || +match[1]>20 || +match[2]>60) return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  preferences({goal:+match[1],minutes:+match[2]});
+  return true;
+}
+window.addEventListener('hashchange',openPreset);
+if (!page && !openPreset()) home();

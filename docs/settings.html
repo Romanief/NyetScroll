@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyetScroll settings</title>
+<link rel="stylesheet" href="./style.css">
+<main class="panel"><h1>NyetScroll</h1><p>Opening settings…</p>
+<a id="open" href="./">Continue to NyetScroll</a></main>
+<script type="module">
+// This new entry point also works through the older cache-first worker.
+// Let the updated shell activate before returning to the main app.
+const link = document.querySelector('#open');
+link.hash = location.hash;
+async function update() {
+  if (!('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'});
+  if (!reg.installing) await reg.update();
+  const worker = reg.installing || reg.waiting || reg.active;
+  if (!worker) return;
+  await new Promise(resolve => {
+    const check = () => {
+      if (['activated','redundant'].includes(worker.state)) resolve();
+    };
+    worker.addEventListener('statechange',check);
+    check();
+  });
+}
+await Promise.race([update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,6000))]);
+location.replace(link.href);
+</script>
+</html>

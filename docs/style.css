@@ -118,3 +118,8 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--green)}
  .progress{margin-bottom:16px}
  .back{margin-bottom:6px}
 }
+.saved{margin-bottom:14px;color:var(--green);font-weight:650}
+.center .feedback{margin:18px 0;text-align:left}
+.center img{width:80px;border-radius:22px}
+.center a.primary{margin-top:5px}
+#copied{overflow-wrap:anywhere}

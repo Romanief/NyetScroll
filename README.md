@@ -13,6 +13,8 @@ Milestone 1 is a test of the iPhone unlock loop. The app includes 20 original A1
 
 This installs a standalone PWA. It opens without Safari controls and uses iOS web technology. It is not a native binary or App Store download.
 
+Gate opens the default browser. To use the one-minute test there, open [1 answer / 1 minute](https://romanief.github.io/NyetScroll/settings.html#settings=1,1) in that browser and tap **Save settings**. For other values, use **Copy settings link** in Settings. Only the two numbers travel in the link. Safari and the standalone app store progress separately.
+
 ## Configure Shortcuts
 
 Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
@@ -32,7 +34,7 @@ In Shortcuts, tap **+** and rename the new shortcut **NyetScroll Unlock**. Use t
 3. **Save File** → save the renamed output. Expand options, turn off Ask Where to Save, choose On My iPhone → NyetScroll, and enable Overwrite If File Exists. Leave any optional subpath empty.
 4. **Show Result** → select the original Text variable. Alternatively, show a notification with the Text variable to avoid an extra confirmation tap. Save the shortcut.
 
-Run **Start challenge** from the bear icon. When you reach the goal, tap **Claim scrolling time → Run NyetScroll Unlock** and accept the iOS prompts. Open Files and check for one `until.txt` containing just an ISO timestamp like `2026-04-03T18:05:00Z`. The Z denotes UTC. This initializes the file. Do not run the saver by itself with empty input.
+Run **Start challenge** from the bear icon. When you reach the goal, tap **Open Unlock** and accept the iOS prompts. Open Files and check for one `until.txt` containing just an ISO timestamp like `2026-04-03T18:05:00Z`. The Z denotes UTC. This initializes the file. Do not run the saver by itself with empty input.
 
 ### B. Check the pass
 
@@ -91,7 +93,7 @@ Shortcuts is the authority for access. The app records earned minutes, not saved
 
 ## Deployment and tests
 
-GitHub Pages publishes `main` → `/docs` over HTTPS. All URLs are relative. Increment the cache version in `docs/sw.js` whenever cached files change. New workers wait for old tabs to close. Reopen online after an update. Activation deletes only older NyetScroll shell caches and leaves localStorage alone.
+GitHub Pages publishes `main` → `/docs` over HTTPS. All URLs are relative. Increment the cache version in `docs/sw.js` whenever cached files change. New workers activate when the updated shell is cached. Reload to see changes. Activation deletes only older NyetScroll shell caches and leaves localStorage alone.
 
 For development in Codex Cloud, Node 22.7+ and Python 3 suffice. Playwright is a test-only dependency. The browser suite accepts optional `WEBKIT_PATH` and `CHROMIUM_PATH` environment variables for existing executables.
 

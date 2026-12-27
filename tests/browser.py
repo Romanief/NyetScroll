@@ -38,9 +38,15 @@ def check(browser):
                 break
         page.wait_for_selector('.feedback')
         assert page.locator('.answer:enabled').count()==0
-        assert page.locator('.feedback p').inner_text()
+        assert page.locator('.feedback p').last.inner_text()
         fits()
-        tap('[data-action=next]')
+        if page.locator('[data-action=next]').count():
+            assert not page.locator('a[href^="shortcuts:"]').count()
+            tap('[data-action=next]')
+        else:
+            link=page.get_by_role('link', name='Open Unlock')
+            assert link.is_visible()
+            assert link.evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
     response = page.goto(url)
     assert response.ok, response.status
     page.wait_for_selector('.hero')
@@ -70,7 +76,32 @@ def check(browser):
     tap('#settings')
     for field in ['goal','minutes']:
         page.locator('[name='+field+']').fill('1')
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})")
+    tap('#copy')
+    preset=page.evaluate('window.copied')
+    assert preset==url+'settings.html#settings=1,1'
     tap('form button')
+    assert '1 correct answer for 1 minute' in page.locator('.hero p').inner_text()
+    # Gate can have isolated browser storage on iOS. Test a new browser profile.
+    second=browser.new_context(viewport={'width':320,'height':568},has_touch=True,is_mobile=True)
+    gate=second.new_page()
+    gate.set_default_timeout(12000)
+    gate.goto(preset,wait_until='commit')
+    gate.wait_for_selector('form')
+    assert gate.locator('[name=goal]').input_value()=='1'
+    assert gate.locator('[name=minutes]').input_value()=='1'
+    assert gate.evaluate("localStorage.getItem('nyetscroll.v1')") is None
+    gate.locator('form button').tap()
+    gate.goto(url)
+    gate.locator('[data-action=challenge]').tap()
+    assert gate.locator('#score').inner_text()=='0 / 1 correct'
+    gate.locator('.answer').filter(has_text=answers[gate.locator('.prompt h1').inner_text()]).tap()
+    unlock=gate.get_by_role('link',name='Open Unlock')
+    assert unlock.is_visible()
+    assert unlock.evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
+    stamp=parse_qs(urlsplit(unlock.get_attribute('href')).query)['text'][0]
+    assert gate.evaluate('iso=>Math.abs(Date.parse(iso)-Date.now()-60000)<5000',stamp)
+    second.close()
     assert page.evaluate('!!navigator.serviceWorker.controller')
     # Physically stop the origin. Playwright's WebKit offline emulation
     # can abort navigation before even consulting the service worker.
@@ -87,6 +118,7 @@ def check(browser):
     play(True)
     page.wait_for_selector('[data-action=practice]')
     assert state()['wins']==1 and state()['correct']==4
+    assert not page.locator('a[href^="shortcuts:"]').count()
     tap('#brand')
     tap('[data-action=challenge]')
     play(True)
