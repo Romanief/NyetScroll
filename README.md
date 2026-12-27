@@ -9,11 +9,15 @@ Milestone 1 is a test of the iPhone unlock loop. The app includes 20 original A1
 1. In Safari open [NyetScroll](https://romanief.github.io/NyetScroll/). If a chat opened its own browser, open the link in Safari.
 2. Tap Share → Add to Home Screen. Enable **Open as Web App** if available, then tap **Add**.
 3. Launch the new bear icon while online. Tap the gear. Look for **Home Screen app · Ready offline**. If the cache is pending, wait a few seconds. Set both numbers to 1 and save for the first test.
-4. Open **Shortcuts setup** on the home screen. Check off the steps on your phone. The instructions below mirror that guide.
+4. Open **Shortcuts setup** on the home screen. Check off the steps on your phone. Use the signed downloads below for the quickest setup.
 
 This installs a standalone PWA. It opens without Safari controls and uses iOS web technology. It is not a native binary or App Store download.
 
 ## Configure Shortcuts
+
+Open [NyetScroll Unlock](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Unlock.shortcut) and [NyetScroll Gate](https://romanief.github.io/NyetScroll/shortcuts/NyetScroll%20Gate.shortcut) in Safari. Tap each downloaded file and choose **Add Shortcut**. Follow [the connection and testing guide](shortcuts/README.md#connect-the-shortcuts) to set the local folder and add the app automation. You can skip manual construction if you use these downloads.
+
+## Manual setup
 
 The English action names may vary with your iOS version and language. Start with one app. The two shortcuts are created on the phone and require no Mac, developer membership, or third-party utilities.
 

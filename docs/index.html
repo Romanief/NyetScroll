@@ -29,26 +29,21 @@
 <li>In Files → Browse → <b>On My iPhone</b>, tap ••• → New Folder. Name it <b>NyetScroll</b>. Pick this same local folder in both shortcuts.</li>
 </ol>
 <label><input type="checkbox">Installed and folder created</label></details>
-<details><summary>2. Create NyetScroll Unlock</summary>
-<p>This shortcut saves the exact expiry sent by your quiz. Action names can vary by iOS version and language.</p>
+<details><summary>2. Install NyetScroll Unlock</summary>
+<p>In Safari, download the signed shortcut. If you already made one with this name, rename your old copy first.</p>
+<a class="primary" download="NyetScroll Unlock.shortcut" href="./shortcuts/NyetScroll%20Unlock.shortcut">Download Unlock</a>
 <ol>
-<li>In Shortcuts → Shortcuts, tap +. Rename the shortcut exactly <b>NyetScroll Unlock</b>.</li>
-<li>Add <b>Text</b>. Tap the empty field and select the <b>Shortcut Input</b> variable from the variable bar (or hold → Select Variable). Don’t type the words. Keep the input as text.</li>
-<li>Add <b>Set Name</b> on that Text. Enter <code>until.txt</code> as the name, including the extension.</li>
-<li>Add <b>Save File</b> with the renamed result. Expand options, disable <b>Ask Where to Save</b>, choose On My iPhone → NyetScroll, and enable <b>Overwrite If File Exists</b>. Leave any optional subpath empty.</li>
-<li>Add <b>Show Notification</b> with “Pass saved” and the Text variable, or use <b>Show Result</b> to avoid notifications. Tap Done. Only run it through the quiz.</li>
-<li>Finish a challenge and tap <b>Claim scrolling time → Run NyetScroll Unlock</b>. Allow opening Shortcuts and saving the file. Check Files for a single until.txt containing a date like <code>2026-04-03T18:05:00Z</code>. Z means UTC. This first run creates the file required below.</li>
+<li>Open the download in Files → Downloads, review it and tap <b>Add Shortcut</b>. Keep the name <b>NyetScroll Unlock</b>.</li>
+<li>In Shortcuts, tap ••• on Unlock. In <b>Save File</b> choose <b>On My iPhone → NyetScroll</b>. Keep the subpath <code>until.txt</code> and Overwrite enabled. Tap Done.</li>
+<li>Finish a challenge and tap <b>Claim scrolling time → Run NyetScroll Unlock</b>. Allow access. Compare the confirmation time to the quiz end time. Check Files for one until.txt with a UTC timestamp ending in Z.</li>
 </ol>
 <label><input type="checkbox">I verified the timestamp in Files</label></details>
-<details><summary>3. Create NyetScroll Gate</summary>
+<details><summary>3. Install NyetScroll Gate</summary>
+<a class="primary" download="NyetScroll Gate.shortcut" href="./shortcuts/NyetScroll%20Gate.shortcut">Download Gate</a>
 <ol>
-<li>Create another shortcut named <b>NyetScroll Gate</b>. Add <b>Get File from Folder</b>. Select the same NyetScroll folder and set the file path to <code>until.txt</code>. Turn off <b>Error If Not Found</b> if available.</li>
-<li>Add <b>If</b> → select the File result → <b>has any value</b>. Inside it, add <b>Get Text from Input</b> using File, then <b>Get Dates from Input</b> using that Text.</li>
-<li>For the first test add <b>Show Result</b> with the Dates variable. Verify that the parsed date matches the local end time shown by the quiz. If it’s wrong or blank, leave automation off.</li>
-<li>Below that test action, still inside If, add <b>Current Date</b>. Add a second <b>If</b>. Choose the <b>Dates</b> result (as Date) on the left, <b>is after</b>, then the <b>Current Date</b> variable on the right. Hold the date field to select a variable. Inside this second If add <b>Stop This Shortcut</b>.</li>
-<li>Leave both Otherwise sections empty. <b>After both End If blocks</b>, add <b>Open App</b> and look for NyetScroll. If it isn’t listed, choose <b>Go to Home Screen</b> instead, then tap the bear manually. Keep it on your first Home Screen.</li>
-<li>For an automatic browser redirect instead, replace the last action with <b>URL</b> (the address in step 1) → <b>Open URLs</b>. This may open your default browser. Use one launch method consistently because progress can be separate.</li>
-<li>Run Gate manually. Allow file access, verify the local time, then remove the temporary Show Result. Before expiry it should simply stop. After expiry you should be redirected.</li>
+<li>Open the download, review it and tap <b>Add Shortcut</b>. In Shortcuts tap ••• on Gate. Set <b>Get File from Folder</b> to the same local NyetScroll folder. Leave the path as <code>until.txt</code>.</li>
+<li>Gate opens the quiz URL in your default browser. To use the installed app instead, replace the last Open URLs action with Open App → NyetScroll if listed, or Go to Home Screen and tap the bear manually. Use one method consistently to keep one progress history.</li>
+<li>Run Gate manually and allow file access. Before expiry it should stop quietly. After expiry it should redirect you. If either test fails, leave automation off.</li>
 </ol>
 <label><input type="checkbox">Gate checks the right local time</label></details>
 <details><summary>4. Connect Instagram or TikTok</summary>
@@ -67,7 +62,7 @@
 <div class="surface">
 <details><summary>Loop or unexpected redirect</summary><p>Disable the automation first. Check for duplicate automations and remove browser, Shortcuts and NyetScroll triggers. Confirm both shortcuts use the same local file, not until 2.txt. Verify Overwrite is on, the parsed time is correct, and Stop This Shortcut is inside the future-date If. A pass starts at the last right answer.</p></details>
 <details><summary>Nothing happens or access denied</summary><p>Check Run Immediately, the exact shortcut name and the final Open action. Retry the link from Home while the pass is valid. Run Gate manually and grant file permissions. If permissions expired, reselect the local folder in both shortcuts or use shortcut Details → Privacy → Reset Privacy if available, then authorize again. If the file is missing, complete step 2 again.</p></details>
-<details><summary>Wrong date or no parsed date</summary><p>Check Settings → General → Date &amp; Time → Set Automatically. Confirm until.txt contains only the ISO timestamp. Try changing the Text magic variable type to Date in the comparison if the date detector fails. Verify the local end time again before enabling automation. Don’t replace the expiry with Current Date plus minutes, which would extend a replayed pass.</p></details>
+<details><summary>Wrong date or no parsed date</summary><p>Check Settings → General → Date &amp; Time → Set Automatically. Confirm until.txt contains only the ISO timestamp. Check that the Date action reads the matched timestamp. If import fails, use the <a href="https://github.com/Romanief/NyetScroll#manual-setup">manual setup guide</a>. Verify the local end time again before enabling automation. Don’t replace the expiry with Current Date plus minutes, which would extend a replayed pass.</p></details>
 <details><summary>Browser opens or progress differs</summary><p>iOS decides how a URL opens. Use Go to Home Screen and tap the bear for consistent standalone progress. Check Ready offline in each context before losing connectivity. Closing a tab or clearing website data can affect what’s available. The file is independent of the app.</p></details>
 </div>
 </template>
