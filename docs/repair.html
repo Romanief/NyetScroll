@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fcf7ed">
+<title>NyetScroll · Offline repair</title>
+<style>
+body{background:#fcf7ed;color:#172b40;margin:auto;padding:12vh 24px 32px;max-width:440px;font:17px/1.5 ui-rounded,system-ui,sans-serif}
+b{font-size:26px;letter-spacing:-1px}
+span{color:#b93d26}
+h1{line-height:1.1;letter-spacing:-1px}
+a{display:inline-block;color:inherit;font-weight:700;padding:14px 0}
+#open{background:#b93d26;color:white;text-decoration:none;border-radius:16px;padding:14px 24px}
+small{display:block;color:#455469;margin-top:22px}
+</style>
+</head>
+<body>
+<b>Nyet<span>Scroll</span></b>
+<main aria-live="polite">
+<h1>Restoring offline files…</h1>
+<p id="status">Keep this page open while NyetScroll downloads a fresh copy.</p>
+<div hidden id="retry"><a href="./repair.html">Try repair again</a></div>
+<a id="open" href="./">Open NyetScroll</a>
+</main>
+<small>This refreshes app files only. Your answers, settings and shortcuts stay in place.</small>
+<small id="context"></small>
+<script>
+const standalone=navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+document.querySelector('#context').textContent=standalone
+  ? 'You’re repairing the Home Screen app.'
+  : 'This page repairs this browser. For the Home Screen app, reopen the bear icon while online and check for updates in Settings.';
+const timer=setTimeout(()=>finish(false),20000);
+function finish(ok,build) {
+  clearTimeout(timer);
+  document.querySelector('h1').textContent=ok?'Ready offline':'Repair incomplete';
+  document.querySelector('#status').textContent=ok
+    ? 'Build '+build+' is ready. You can open NyetScroll again.'
+    : 'Check your connection and free space, then try again. Keep your Home Screen icon and website data.';
+  document.querySelector('#retry').hidden=ok;
+}
+async function repair() {
+  const sw=navigator.serviceWorker;
+  sw.addEventListener('message',event=>{
+    if (event.data?.type==='cache-status' && event.data.repair) finish(event.data.ready,event.data.build);
+  });
+  const reg=await sw.register('./sw.js',{updateViaCache:'none'});
+  if (!reg.installing && !reg.waiting) await reg.update();
+  const worker=reg.installing || reg.waiting || reg.active;
+  await new Promise((resolve,reject)=>{
+    const check=()=>{
+      if (worker.state==='activated') resolve();
+      if (worker.state==='redundant') reject();
+    };
+    worker.addEventListener('statechange',check);
+    check();
+  });
+  worker.postMessage({type:'repair-cache'});
+}
+repair().catch(()=>finish(false));
+</script>
+</body></html>

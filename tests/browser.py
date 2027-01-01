@@ -69,7 +69,7 @@ def check(browser):
     tap('#brand')
     tap('#settings')
     page.wait_for_function("document.querySelector('#offline')?.textContent === 'Ready offline'")
-    assert 'Build 10' in page.locator('main').inner_text()
+    assert 'Build 11' in page.locator('main').inner_text()
     tap('#check-update')
     page.wait_for_function("document.querySelector('#update-status').textContent === 'Update check complete.'")
     assert not page.locator('#update').is_visible()

@@ -167,3 +167,4 @@ a.answer[aria-disabled=true]{pointer-events:none}
 .shortcut-picker [role=status]{margin-top:8px}
 .shortcut-picker a{display:inline-flex;align-items:center;min-height:44px;gap:6px;font-weight:720}
 .shortcut-picker small:last-child{padding-bottom:16px}
+.repair{display:inline-block;padding:14px 0;color:#98301e;font-weight:700}

@@ -13,6 +13,15 @@ Milestone 1 is a test of the iPhone unlock loop. The app includes 20 original A1
 
 This installs a standalone PWA. It opens without Safari controls and uses iOS web technology. It is not a native binary or App Store download.
 
+## Recover a failed launch
+
+If Safari shows “FetchEvent.respondWith received an error” or “Load failed”, keep the original Home Screen icon and website data. The message alone does not identify what failed. No Shortcut changes are needed for this repair.
+
+- **Home Screen app** — reconnect, swipe NyetScroll away in the app switcher and open the bear icon again. Use **Settings → Check for updates** and reload if offered. On Build 11 or later, use **Settings → Repair offline files** if the status is incomplete. A failed start can also show a repair link. When the whole cache is missing, reconnect and tap **Try again**.
+- **Safari** — open the [offline repair page](https://romanief.github.io/NyetScroll/repair.html) while online. Wait for **Ready offline**, then tap **Open NyetScroll**. Safari and the Home Screen app can have separate storage. A Safari repair cannot refresh the installed app’s private cache.
+
+The worker handles only the listed app files. It can use the second copy of the home page when one is missing. It checks the offline files at launch and when connectivity returns, and downloads missing entries. Manual repair refreshes the whole offline copy in a single batch. Neither path writes to learning history or settings. A device with no cached files needs a connection to restore them.
+
 ## Switch an existing Gate to the installed app
 
 1. Open Shortcuts → NyetScroll Gate → •••. In the last **Open URLs** action replace the entire address with `webapp://romanief.github.io/NyetScroll/`. Keep the capitalization and final slash. Tap Done. Editing in place preserves the folder and Instagram automation. Published shortcut updates do not update copies on your phone automatically.
@@ -143,6 +152,7 @@ python -m pip install playwright
 python -m playwright install --with-deps chromium webkit
 python tests/browser.py
 python tests/upgrade.py  # needs the Build 5 commit in Git history
+python tests/recovery.py # needs the Build 10 commit in Git history
 python tests/browser.py https://romanief.github.io/NyetScroll/
 # Optional local preview
 python -m http.server 3000 --directory docs
@@ -153,7 +163,8 @@ python -m http.server 3000 --directory docs
 | Check | Result |
 | --- | --- |
 | Node learning and pass tests | 16 passed. Includes shortcut name selection, spaced reviews, 3,600 simulated selections, shared word counts, history across days and gloss coverage. Data shape, wrong/repeated answers, fixed UTC expiry, retries, expiry boundary, custom settings, practice and day rollover |
-| Cached Build 5 → Build 10 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
+| Cached Build 5 → Build 11 | WebKit and Chromium reproduced the transparent button and absent automatic handoff, upgraded in place, preserved a one-minute preference and answer history, and followed the actual answer tap to a local test destination. Apple Shortcuts requires an iPhone. |
+| Offline recovery | WebKit and Chromium upgraded Build 10 using the repair link, recovered from a missing home page, cache eviction and a missing module, preserved settings and history, then opened a challenge offline. |
 | Local WebKit and Chromium | Both passed. The test shuts down its HTTP server before navigating to the cached app and completing practice and challenge rounds |
 | Live Pages on WebKit and Chromium | Both passed. Tested layout widths 320–1440 px, setup checklist, settings, quiz, both shortcut names, editor link, persistence and expired link. Live Chromium also used simulated offline mode |
 | Shortcut simulation | 5 passed. Includes the Instagram return, failed saves, expiry during a permission delay, immediate Gate recheck, app-only redirect and legacy settings input bounds |

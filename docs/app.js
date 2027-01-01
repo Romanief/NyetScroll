@@ -1,5 +1,5 @@
-import {recordAnswer,learningSummary,plain} from './learning.js?build=10';
-import {settings, shuffle, start, answer, advance, handoff, unlockName, localDay} from './engine.js?build=10';
+import {recordAnswer,learningSummary,plain} from './learning.js?build=11';
+import {settings, shuffle, start, answer, advance, handoff, unlockName, localDay} from './engine.js?build=11';
 
 const paths = {
   gear:'<path d="M10 2h4l.7 2.4 2 .9 2.3-1.1 2.8 3-1.2 2.1.8 2.1 1.1.4v2l-2.1.7-.9 2 1 2.1-2.8 2.7-2.1-1.1-2.1.8-.5 1.5H10L9.3 20l-2-.9L5 20.2l-2.8-3 1.2-2.1-.8-2.1-1.1-.4v-2l2.1-.7.9-2-1-2.1 2.8-2.7 2.1 1.1L10 3Z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -16,7 +16,7 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const badge = (name,color) => `<span class="icon ${color}">${icon(name)}</span>`;
 const main = document.querySelector('main');
 const key = 'nyetscroll.v1';
-const build = '10';
+const build = '11';
 let deck, round, state, page;
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const contextName = standalone ? 'Home Screen app' : 'Browser';
@@ -168,7 +168,7 @@ function home(saved=false) {
 }
 function begin(mode) {
   if (!deck) {
-    render('error',`<div class="panel">${back}<p>The questions didn’t load. Reconnect and try again.</p><button class="primary" data-action="reload">Reload</button></div>`);
+    render('error',`<div class="panel">${back}<p>The questions didn’t load. Reconnect and try again.</p><button class="primary" data-action="reload">Reload</button><a class="repair" href="./repair.html">Repair offline files</a></div>`);
     return;
   }
   round=start(mode,state.config,deck,historyData());
@@ -332,13 +332,11 @@ function preferences(config=state.config) {
     <small id="copied" role="status">Open this link in another browser to review and save these two values there. Your progress stays here.</small></details>
     <button class="secondary" data-action="guide">Shortcuts setup →</button>
     <div><button class="secondary" id="check-update">Check for updates</button>
-    <small role="status" id="update-status"></small></div></div>`);
+    <small role="status" id="update-status"></small></div>
+    <a class="repair" href="./repair.html">Repair offline files</a></div>`);
   bindShortcutPicker();
   main.querySelector('#check-update').onclick=()=>checkUpdate(true);
-  navigator.serviceWorker?.ready.then(()=> {
-    const status=document.querySelector('#offline');
-    if (status) status.textContent='Ready offline';
-  });
+  checkCache();
   const form=main.querySelector('form');
   const selection=()=>settings({goal:form.elements.goal.valueAsNumber,minutes:form.elements.minutes.valueAsNumber});
   form.onsubmit=e=>{
@@ -431,13 +429,22 @@ async function checkUpdate(manual=false) {
     if (status) status.textContent='Couldn’t check for updates. Try again online.';
   }
 }
+function checkCache() {
+  navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'check-cache'}));
+}
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message',event=>{
+    if (event.data?.type==='cache-status') {
+      const status=document.querySelector('#offline');
+      if (status) status.textContent=event.data.ready?'Ready offline':'Offline files incomplete';
+    }
     if (event.data?.type==='update-ready') offerUpdate();
   });
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     navigator.serviceWorker.controller?.postMessage({type:'check-build',build});
   });
+  checkCache();
+  window.addEventListener('online',checkCache);
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     reg.active?.postMessage({type:'check-build',build});
   }).catch(()=>{
@@ -448,7 +455,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 try {
-  const response=await fetch('./questions.json?build=10');
+  const response=await fetch('./questions.json?build=11');
   if (response.ok) deck=await response.json();
 } catch { /* The guide and settings remain available. */ }
 function openPreset() {
